@@ -1330,7 +1330,7 @@ async function synchroniserTokenFCM() {
         // Service Worker
         const registration =
             await navigator.serviceWorker.register(
-                "/GestUrg2/firebase-messaging-sw.js"
+                "/app/firebase-messaging-sw.js"
             );
 
         await navigator.serviceWorker.ready;
@@ -2693,7 +2693,7 @@ try {
 
   const isGestUrg2 =
     hostname === "GestUrg2.github.io" &&
-    pathname.startsWith("/gesturg2/");
+    pathname.startsWith("/app/");
 
   if (isGestUrg2) {
     setScanStatus("Ouverture du lien dans l'application…");
