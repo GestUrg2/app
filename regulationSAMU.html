@@ -54,6 +54,9 @@ body.main #dos{display:none}
 .lg{background:#fff;padding:6px 10px;border-radius:10px;box-shadow:0 2px 10px rgba(17,35,54,.25);font-size:12px;line-height:1.6}
 .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 8px;vertical-align:-1px}.lg i:first-child{margin-left:0}
 .lg div{color:var(--muted);margin-top:2px}
+.lg i.sq{border-radius:3px}
+.eq{width:34px;height:34px;border-radius:9px;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(17,35,54,.45);display:grid;place-items:center;font-weight:800;font-size:13px}
+.eq.old{opacity:.65}
 .cd{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:9px 12px;cursor:pointer;background:#fff}
 .cd:hover{background:var(--soft)}.cd.cur{background:var(--soft);border-color:var(--primary);border-left-color:var(--c)}.cd.cl{opacity:.65}
 .cd .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cd .mt{font-weight:600;margin:3px 0 1px}
@@ -336,6 +339,8 @@ onAuthStateChanged(auth,async u=>{
   onSnapshot(collection(db,'appels'),s=>{appels=s.docs.map(d=>({id:d.id,...d.data()}));rendre()});
   onSnapshot(collection(db,'affectations'),s=>{affs=s.docs.map(d=>({id:d.id,...d.data()}));rendre()});
   onSnapshot(collection(db,'declenchements'),s=>{decls=s.docs.map(d=>({id:d.id,...d.data()}));rendre()});
+  /* positions des équipes SMUR (carte de la fenêtre principale uniquement) */
+  if(MODE==='main')onSnapshot(collection(db,'positionsSMUR'),s=>{posEq=s.docs.map(d=>({id:d.id,...d.data()}));majEquipes()},e=>console.warn('Positions SMUR indisponibles',e));
   if(MODE==='main'){bc.postMessage({t:'ping'});setTimeout(()=>{if(!ficheVivante()&&!ouvrirFenetre(null))autoFail=true;majFw()},1200)}
   else{const id=new URLSearchParams(location.search).get('id');if(id)ouvrirDemande(id)}
   setInterval(()=>{if($('#app').hidden)return;rendre()},30000);
@@ -381,7 +386,7 @@ function grp(a,g){
  return ['Dossiers','#586a7e',0]}
 const collapsed=new Set();
 /* ---------- Carte de toutes les interventions ---------- */
-let mapAll=null,lyr=null,refit=true,legInfo=null;
+let mapAll=null,lyr=null,lyrEq=null,refit=true,legInfo=null,posEq=[];
 const mapOn=()=>!$('#vue').classList.contains('nomap');
 try{if(localStorage.getItem('samu-map')==='0')$('#vue').classList.add('nomap')}catch(e){}
 function majCarteAll(rows){
@@ -392,8 +397,9 @@ function majCarteAll(rows){
   mapAll=LF.map('mapAll').setView([46.6,2.4],5);
   LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapAll);
   lyr=LF.layerGroup().addTo(mapAll);
+  lyrEq=LF.layerGroup().addTo(mapAll);
   const c=LF.control({position:'bottomleft'});
-  c.onAdd=()=>{const d=LF.DomUtil.create('div','lg');d.innerHTML=PRIO.map(p=>`<i style="background:${p[1]}"></i>${p[0].split(' · ')[0]}`).join('')+'<i style="background:#aab7c4"></i>Clôturé<div id="mapInfo"></div>';LF.DomEvent.disableClickPropagation(d);return d};
+  c.onAdd=()=>{const d=LF.DomUtil.create('div','lg');d.innerHTML=PRIO.map(p=>`<i style="background:${p[1]}"></i>${p[0].split(' · ')[0]}`).join('')+'<i style="background:#aab7c4"></i>Clôturé<div><i class="sq" style="background:#16784a"></i>SMUR dispo<i class="sq" style="background:#b92a30"></i>SMUR engagé<i class="sq" style="background:#aab7c4"></i>Position ancienne</div><div id="mapInfo"></div><div id="mapInfoEq"></div>';LF.DomEvent.disableClickPropagation(d);return d};
   c.addTo(mapAll);
   mapAll.invalidateSize();setTimeout(()=>mapAll.invalidateSize(),60)}
  lyr.clearLayers();
@@ -406,8 +412,31 @@ function majCarteAll(rows){
   m.on('click',()=>demander(a.id));
   if(cu)m.bringToFront();
   pts.push([a.lat,a.lng])});
- if(refit&&pts.length){mapAll.fitBounds(pts,{padding:[40,40],maxZoom:15});refit=false}
+ const tous=pts.concat(ptsEquipes());
+ if(refit&&tous.length){mapAll.fitBounds(tous,{padding:[40,40],maxZoom:15});refit=false}
  const i=document.getElementById('mapInfo');if(i)i.textContent=pts.length+' localisé(s)'+(sans?' · '+sans+' sans adresse localisée':'');
+ majEquipes();
+}
+/* ---------- Équipes SMUR géolocalisées (partage consenti depuis l'application mobile) ---------- */
+const GEO_FRAIS=3*6e4,GEO_MAX=15*6e4;
+const posTs=p=>p.maj&&p.maj.toMillis?p.maj.toMillis():(p.at||0);
+const ageTxt=ms=>ms<6e4?'il y a '+Math.max(0,Math.round(ms/1e3))+' s':'il y a '+Math.round(ms/6e4)+' min';
+/* visibles : position récente ET personne toujours affectée à un SMUR (ou engagée en intervention) */
+function equipesVisibles(){
+ const now=Date.now(),act=actives();
+ return posEq.map(p=>({...p,age:now-posTs(p),dec:decls.find(d=>d.actif&&(d.uids||[]).includes(p.uid))}))
+  .filter(p=>typeof p.lat==='number'&&typeof p.lng==='number'&&p.age<=GEO_MAX&&
+   (p.dec||act.some(a=>a.uid===p.uid&&String(a.poste).startsWith('smur'))))}
+const ptsEquipes=()=>equipesVisibles().map(p=>[p.lat,p.lng]);
+function majEquipes(){
+ if(MODE!=='main'||!mapAll||!lyrEq||!mapOn()||!window.L)return;
+ const LF=window.L,eq=equipesVisibles();
+ lyrEq.clearLayers();
+ eq.forEach(p=>{
+  const old=p.age>GEO_FRAIS,eng=!!p.dec,c=old?'#aab7c4':eng?'#b92a30':'#16784a',lab='S'+((p.equipe||'').replace(/\D/g,'')||'');
+  const m=LF.marker([p.lat,p.lng],{icon:LF.divIcon({className:'',html:`<div class="eq${old?' old':''}" style="--c:${c}">${esc(lab)}</div>`,iconSize:[34,34],iconAnchor:[17,17]}),zIndexOffset:1000}).addTo(lyrEq);
+  m.bindTooltip(`<b>${esc(p.equipeLabel||p.equipe||'SMUR')}</b> · ${esc(p.nom||'')}<br>${eng?'En intervention — dossier '+esc(p.dec.num):old?'Position ancienne':'Disponible'}<br><small>${ageTxt(p.age)}${p.precision?' · ±'+esc(p.precision)+' m':''}${p.vitesse>3?' · '+esc(p.vitesse)+' km/h':''}</small>`,{direction:'top',offset:[0,-16]})});
+ const i=document.getElementById('mapInfoEq');if(i)i.textContent=eq.length?eq.length+' équipier(s) géolocalisé(s)':'';
 }
 function focusMap(id){const a=appels.find(x=>x.id===id);if(mapAll&&mapOn()&&a&&a.lat!=null)mapAll.panTo([a.lat,a.lng])}
 $('#bMap').onclick=()=>{const v=$('#vue');v.classList.toggle('nomap');try{localStorage.setItem('samu-map',mapOn()?'1':'0')}catch(e){}

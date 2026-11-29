@@ -663,6 +663,14 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
 .sm-li small{ color:var(--muted); white-space:nowrap; }
 .sm-card-h{ font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; }
 .sm-card-h:not(:first-child){ margin-top:14px; }
+/* ============ SMUR · PARTAGE DE POSITION ============ */
+.geo-card{ margin-bottom:14px; display:flex; flex-direction:column; gap:12px; }
+.geo-head{ display:flex; align-items:flex-start; gap:12px; }
+.geo-ic{ width:40px; height:40px; flex:none; border-radius:12px; display:grid; place-items:center; color:var(--primary); background:var(--primary-soft); }
+.geo-card.on .geo-ic{ color:var(--ok); background:var(--ok-soft); }
+.geo-title{ font-weight:700; }
+.geo-status{ margin-top:2px; text-align:left; }
+
 @media (prefers-reduced-motion:reduce){ .sm-alert{ animation:none; } }
 
 @media (prefers-reduced-motion:reduce){
@@ -747,6 +755,7 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
 
   <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
   <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
@@ -923,6 +932,16 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
 
     <!-- -------- SMUR (déclenchements) -------- -->
     <section class="view" id="view-smur">
+      <div class="card pad geo-card" id="geoCard">
+        <div class="geo-head">
+          <span class="geo-ic"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg></span>
+          <div>
+            <div class="geo-title">Ma position pour la régulation</div>
+            <div class="notif-status geo-status" id="geoStatus">Chargement…</div>
+          </div>
+        </div>
+        <button class="btn-notif" id="btnGeo" type="button"><svg class="i sm" aria-hidden="true"><use href="#i-pin"/></svg> Partager ma position</button>
+      </div>
       <div id="smurContent"></div>
     </section>
 
@@ -1747,6 +1766,7 @@ document.getElementById("btnLogout").addEventListener("click", async () => {
   stopScanner();
   stopMessagerieBadgeFrame();
   stopAgenda();
+  await geoArreter(true);
   stopSmur();
   await signOut(auth);
 });
@@ -4130,6 +4150,7 @@ function smPose(k, html){
 
 function smRendre(){
   if (!document.getElementById("smurContent")) return;
+  geoSync();
   if (!SM.loadedA || !SM.loadedD){
     smPose("load", `<div class="empty-state"><div class="ic">${ICN("clock","i")}</div><p>Chargement des déclenchements…</p></div>`);
     return;
@@ -4269,6 +4290,183 @@ async function smCarte(d, key){
 function smurResize(){
   setTimeout(() => { if (SM.map) SM.map.invalidateSize(); }, 300);
 }
+
+/* =========================================================
+   GÉOLOCALISATION SMUR (avec consentement)
+   - Jamais activée sans accord explicite de la personne
+     (choix mémorisé par compte, sur cet appareil)
+   - Position transmise uniquement pendant une affectation SMUR,
+     tant que l'application est ouverte
+   - Le document positionsSMUR/{uid} est supprimé à la fin de
+     l'affectation, à la désactivation et à la déconnexion
+========================================================= */
+const LS_GEO = "gu2_geoloc_smur";
+const GEO_MIN_MS = 15000;   // délai minimal entre deux envois
+const GEO_BEAT_MS = 60000;  // envoi de contrôle même à l'arrêt
+const GEO_MIN_M = 20;       // déplacement minimal (m) avant un envoi anticipé
+const GEO = { watchId:null, last:null, lastAt:0, envoiAt:0, fix:false, ok:false, err:"", nettoye:false };
+
+const geoCle = () => LS_GEO + "_" + (smUid() || "");
+const geoVoulu = () => { try{ return localStorage.getItem(geoCle()) === "1"; }catch(e){ return false; } };
+const geoSetVoulu = v => { try{ v ? localStorage.setItem(geoCle(), "1") : localStorage.removeItem(geoCle()); }catch(e){} };
+
+function geoDistance(a, b){ // mètres (haversine)
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng);
+  const h = Math.sin(dLa/2)**2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+async function geoSupprimer(){
+  const user = auth.currentUser;
+  if (!user) return;
+  try{ await deleteDoc(doc(db, "positionsSMUR", user.uid)); }
+  catch(e){ console.warn("Géolocalisation SMUR : position non supprimée", e); }
+}
+
+async function geoArreter(supprimer){
+  if (GEO.watchId !== null){
+    try{ navigator.geolocation.clearWatch(GEO.watchId); }catch(e){}
+    GEO.watchId = null;
+  }
+  GEO.last = null; GEO.fix = false; GEO.ok = false; GEO.err = "";
+  if (supprimer){ GEO.nettoye = true; await geoSupprimer(); }
+}
+
+function geoDemarrer(){
+  GEO.last = null; GEO.lastAt = 0; GEO.fix = false; GEO.ok = false; GEO.err = ""; GEO.nettoye = false;
+  GEO.watchId = navigator.geolocation.watchPosition(geoRecu, geoErreur, {
+    enableHighAccuracy: true, maximumAge: 10000, timeout: 30000
+  });
+}
+
+async function geoRecu(pos){
+  const user = auth.currentUser, aff = smActif();
+  if (!user || !aff || GEO.watchId === null) return;
+  const c = pos.coords, now = Date.now();
+  const cur = { lat:+c.latitude.toFixed(6), lng:+c.longitude.toFixed(6), precision:Math.round(c.accuracy || 0) };
+  GEO.fix = true; GEO.err = "";
+
+  const depuis = now - GEO.lastAt;
+  const bouge = GEO.last ? geoDistance(GEO.last, cur) : Infinity;
+  if (GEO.last && !((depuis >= GEO_MIN_MS && bouge >= GEO_MIN_M) || depuis >= GEO_BEAT_MS)){
+    geoMajUI();
+    return;
+  }
+
+  GEO.lastAt = now; // posé avant l'envoi pour éviter deux envois simultanés
+  try{
+    await setDoc(doc(db, "positionsSMUR", user.uid), {
+      uid: user.uid,
+      nom: (state.currentUserInfo && state.currentUserInfo.nom) || "",
+      equipe: aff.poste,
+      equipeLabel: aff.posteLabel || aff.poste,
+      ...cur,
+      cap: Number.isFinite(c.heading) ? Math.round(c.heading) : null,
+      vitesse: Number.isFinite(c.speed) ? Math.round(c.speed * 3.6) : null,
+      at: now,
+      maj: serverTimestamp()
+    });
+    GEO.last = cur; GEO.ok = true; GEO.envoiAt = now; GEO.err = "";
+    if (GEO.watchId === null) geoSupprimer(); // partage arrêté pendant l'envoi
+  }catch(e){
+    console.error("Géolocalisation SMUR : envoi impossible", e);
+    GEO.ok = false; GEO.err = "envoi";
+  }
+  geoMajUI();
+}
+
+function geoErreur(err){
+  console.warn("Géolocalisation SMUR :", err);
+  if (err.code === 1){ // autorisation retirée sur l'appareil
+    geoSetVoulu(false);
+    geoArreter(true);
+    toast("Localisation refusée par l'appareil : partage désactivé", "error");
+  }else{
+    GEO.err = err.code === 2 ? "signal" : "delai";
+  }
+  geoMajUI();
+}
+
+/* À appeler à chaque changement d'affectation ou de minute : démarre / arrête selon le planning */
+function geoSync(){
+  if (!SM.loadedA){ geoMajUI(); return; }
+  const doit = geoVoulu() && ("geolocation" in navigator) && !!smActif();
+  if (doit && GEO.watchId === null){
+    geoDemarrer();
+  }else if (!doit){
+    if (GEO.watchId !== null) geoArreter(true);
+    else if (!GEO.nettoye){ GEO.nettoye = true; geoSupprimer(); } // purge d'une position oubliée
+  }
+  geoMajUI();
+}
+
+function geoMajUI(){
+  const btn = document.getElementById("btnGeo"), st = document.getElementById("geoStatus"), card = document.getElementById("geoCard");
+  if (!btn || !st) return;
+  const dispo = "geolocation" in navigator, voulu = geoVoulu(), actif = GEO.watchId !== null;
+  let t;
+  if (!dispo) t = "La géolocalisation n'est pas disponible sur cet appareil.";
+  else if (!voulu) t = "Position non partagée. Activez le partage pour que la régulation vous voie sur sa carte pendant vos affectations SMUR.";
+  else if (!actif) t = "Partage activé : votre position sera transmise uniquement pendant vos affectations SMUR, application ouverte.";
+  else if (GEO.err === "envoi") t = "Position non transmise (erreur d'envoi), nouvelle tentative en cours…";
+  else if (GEO.err) t = "Signal GPS indisponible pour le moment…";
+  else if (!GEO.fix) t = "Recherche du signal GPS…";
+  else if (GEO.ok && GEO.last) t = "Position partagée avec la régulation · mise à jour " + smHm(GEO.envoiAt) + " (±" + GEO.last.precision + " m)";
+  else t = "Transmission de la position…";
+  st.textContent = t;
+  btn.disabled = !dispo;
+  btn.classList.toggle("is-on", voulu);
+  btn.innerHTML = ICN("pin") + (voulu ? " Arrêter le partage de ma position" : " Partager ma position");
+  if (card) card.classList.toggle("on", actif && GEO.ok);
+}
+
+async function geoBasculer(){
+  if (!("geolocation" in navigator)){ toast("Géolocalisation indisponible sur cet appareil", "error"); return; }
+
+  if (geoVoulu()){ // retrait du consentement
+    geoSetVoulu(false);
+    await geoArreter(true);
+    geoMajUI();
+    toast("Partage de position désactivé", "success");
+    return;
+  }
+
+  const ok = confirm(
+    "Partager ma position avec la régulation ?\n\n" +
+    "• Uniquement pendant mes affectations SMUR, tant que l'application est ouverte.\n" +
+    "• Visible par la régulation SAMU sur sa carte.\n" +
+    "• Je peux l'arrêter à tout moment : ma position est alors effacée."
+  );
+  if (!ok) return;
+
+  // Demande d'autorisation de l'appareil (doit suivre un geste de l'utilisateur)
+  const btn = document.getElementById("btnGeo");
+  if (btn) btn.disabled = true;
+  navigator.geolocation.getCurrentPosition(
+    () => {
+      geoSetVoulu(true);
+      if (btn) btn.disabled = false;
+      toast("Partage de position activé", "success");
+      geoSync();
+    },
+    err => {
+      if (btn) btn.disabled = false;
+      if (err.code === 1){
+        toast("Autorisation refusée : activez la localisation pour cette application dans les réglages de l'appareil", "error");
+      }else{
+        geoSetVoulu(true); // autorisation accordée, mais pas de signal pour l'instant
+        toast("Partage activé, signal GPS indisponible pour le moment", "success");
+        geoSync();
+      }
+      geoMajUI();
+    },
+    { enableHighAccuracy: true, timeout: 20000 }
+  );
+}
+
+document.getElementById("btnGeo").addEventListener("click", geoBasculer);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) geoSync(); });
 
 </script>
 </body>
