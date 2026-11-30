@@ -2239,6 +2239,49 @@ function smartAller(module, opts = {}) {
   }, 160);
 }
 
+// Attend qu'une condition soit vraie (ex. modale ouverte) puis exécute cb
+function smartAttendre(cond, cb, max = 3000) {
+  const t0 = Date.now();
+  (function boucle() {
+    let ok = false;
+    try { ok = !!cond(); } catch (e) {}
+    if (ok) { cb(); return; }
+    if (Date.now() - t0 < max) setTimeout(boucle, 80);
+  })();
+}
+function smartFocus(id) {
+  const c = id ? document.getElementById(id) : null;
+  if (!c) return;
+  c.removeAttribute?.("readonly");
+  c.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  c.focus?.({ preventScroll: true });
+}
+// Ouvre la « Gestion administrative » et place le curseur dans un champ
+function smartAllerAdmin(focus, apres) {
+  document.getElementById("btnAdmin")?.click();
+  smartAttendre(() => document.getElementById("modalAdmin")?.classList.contains("show"), () => {
+    setTimeout(() => { smartFocus(focus); if (typeof apres === "function") apres(); }, 120);
+  });
+}
+// Ouvre le module Examens, la fenêtre de demande, et pré-remplit la recherche
+function smartPreparerExamen(nom) {
+  smartAller("examens", { apres: () => {
+    document.getElementById("btnOuvrirModaleDemande")?.click();
+    setTimeout(() => {
+      const s = document.getElementById("searchExamen");
+      if (s) { s.value = nom; s.dispatchEvent(new Event("input", { bubbles: true })); s.focus(); }
+    }, 120);
+  } });
+}
+// Ouvre un onglet du module Documents
+function smartDocument(tab, fichier) {
+  smartAller("documents", { apres: () => window.openDocsTab?.(tab, fichier) });
+}
+// Ouvre le module Patient puis la fenêtre « Ajouter un pro de santé »
+function smartAjouterPro() {
+  smartAller("patient", { apres: () => document.getElementById("btnOuvrirModalProSante")?.click() });
+}
+
 // Bandeau de retour (avec « Annuler » optionnel)
 function smartMessage(texte, annuler) {
   clearTimeout(smartUndoTimer);
@@ -2465,9 +2508,7 @@ function smartCalculer(hosp, p) {
     add({ id: "admin-verif-id", sig: "0", tone: "warn", kind: "Identitovigilance", icone: "i-id",
       titre: "Identité non vérifiée",
       sub: "Aucune pièce d'identité contrôlée sur ce dossier",
-      cta: "Vérifier l'identité", run: () => {
-        document.getElementById("btnAdmin")?.click();
-      } });
+      cta: "Vérifier l'identité", run: () => smartAllerAdmin("btnAjouterVerification") });
   }
 
   // ---------- Admission / Orientation ----------
@@ -2641,13 +2682,7 @@ function smartCalculer(hosp, p) {
       add({ id: "exam-sug-" + sug.exam, sig: sug.exam, tone: "primary", kind: "Suggestion", icone: "i-scan",
         titre: `Examen possible : ${sug.exam}`, sub: `D'après le motif (${sug.raison}) · à valider par le médecin`,
         cta: "Préparer la demande",
-        run: () => smartAller("examens", { apres: () => {
-          document.getElementById("btnOuvrirModaleDemande")?.click();
-          setTimeout(() => {
-            const s = document.getElementById("searchExamen");
-            if (s) { s.value = sug.exam; s.dispatchEvent(new Event("input", { bubbles: true })); s.focus(); }
-          }, 120);
-        } }) });
+        run: () => smartPreparerExamen(sug.exam) });
     });
   }
   if (exFaits > 0 && medFait) {
@@ -2710,6 +2745,235 @@ function smartCalculer(hosp, p) {
       cta: "Écrire une note", run: () => smartAller("dossier", { focus: "evolutionTexte", apres: () => window.ajouterHorodatageDans?.("evolutionTexte") }) });
   }
 
+  // =====================================================================
+  // ➕ SUGGESTIONS COMPLÉMENTAIRES
+  // Chaque tuile ouvre directement le bon module (et le bon champ).
+  // =====================================================================
+  const motifTexte = (motif + " " + iaoTxt + " " + histTxt).toLowerCase();
+  const gravAlerte = ["Urgences_Vitales", "P0", "P1"].includes(gravite);
+  const sexeF = /^f/i.test(txt(p.sexe));
+  const moyenTxt = txt(hosp.moyen);
+
+  // ---------- Administratif : « Remplir … » ----------
+  if (!txt(p.telephone)) {
+    add({ id: "adm-tel", sig: "x", tone: "primary", kind: "Administratif", icone: "i-phone",
+      titre: "Remplir le téléphone", sub: "Aucun numéro enregistré pour le patient ou ses proches",
+      cta: "Ouvrir la gestion administrative", run: () => smartAllerAdmin("adminTelephone") });
+  }
+  if (!txt(p.adresse)) {
+    add({ id: "adm-adresse", sig: "x", tone: "primary", kind: "Administratif", icone: "i-home",
+      titre: "Remplir l'adresse", sub: "Adresse du patient non renseignée",
+      cta: "Saisir l'adresse", run: () => smartAllerAdmin("adminAdresse") });
+  }
+  if (!txt(p.email)) {
+    add({ id: "adm-email", sig: "x", tone: "primary", kind: "Administratif", icone: "i-mail",
+      titre: "Ajouter un email", sub: "Nécessaire pour envoyer ordonnance, comptes rendus et documents",
+      cta: "Ajouter un email", run: () => smartAllerAdmin("btnAjouterEmail", () => document.getElementById("btnAjouterEmail")?.click()) });
+  }
+  if (!txt(p.dateNaissance)) {
+    add({ id: "adm-naissance", sig: "x", tone: "warn", kind: "Identitovigilance", icone: "i-id",
+      titre: "Remplir la date de naissance", sub: "Indispensable à l'identification et aux doses adaptées",
+      cta: "Saisir la date", run: () => smartAllerAdmin("adminNaissance") });
+  }
+  if (!txt(p.sexe) || !txt(p.civilite)) {
+    add({ id: "adm-sexe", sig: (txt(p.sexe) ? "c" : "s"), tone: "warn", kind: "Identitovigilance", icone: "i-person",
+      titre: !txt(p.sexe) ? "Remplir le sexe" : "Remplir la civilité", sub: "Champ d'état civil manquant",
+      cta: "Compléter l'identité", run: () => smartAllerAdmin(!txt(p.sexe) ? "adminSexe" : "adminCivilite") });
+  }
+  if (verifsId.length === 0) {
+    add({ id: "adm-image", sig: "x", tone: "primary", kind: "Identitovigilance", icone: "i-camera",
+      titre: "Remplir depuis une pièce d'identité", sub: "Scanner la pièce avec le téléphone pour pré-remplir l'état civil",
+      cta: "Lire une pièce d'identité", run: () => smartAllerAdmin("btnRemplirInfosImage", () => document.getElementById("btnRemplirInfosImage")?.click()) });
+    add({ id: "adm-vitale", sig: "x", tone: "primary", kind: "Identitovigilance", icone: "i-id",
+      titre: "Lecture de la carte Vitale", sub: "Récupérer l'identité et les droits depuis la carte",
+      cta: "Lire la carte Vitale", run: () => smartAllerAdmin("readVitaleBtn", () => document.getElementById("readVitaleBtn")?.click()) });
+  }
+  if (!txt(p.medtraitant)) {
+    add({ id: "adm-medtt", sig: "x", tone: "primary", kind: "Administratif", icone: "i-stethoscope",
+      titre: "Ajouter le médecin traitant", sub: "Utile pour le courrier de sortie et le suivi",
+      cta: "Ajouter un pro de santé", run: () => smartAjouterPro() });
+  }
+
+  // ---------- Admission ----------
+  if (!gravite) {
+    add({ id: "adm-gravite", sig: "x", tone: "warn", kind: "Admission", icone: "i-flag",
+      titre: "Remplir le niveau de gravité", sub: "Tri P0 à P3 non défini",
+      cta: "Choisir le tri", run: () => smartAller("admission", { focus: "gravite" }) });
+  }
+  if (!pdc) {
+    add({ id: "adm-pdc", sig: "x", tone: "primary", kind: "Statut PEC", icone: "i-flag",
+      titre: "Remplir le statut PEC", sub: "Aucun statut de prise en charge défini",
+      cta: "Choisir un statut", run: () => smartAller("admission", { focus: "pdcStatut" }) });
+  }
+  if (/pompier|smur|samu|secours|ambulance|vsav/i.test(moyenTxt)) {
+    add({ id: "docs-secours", sig: "x", tone: "primary", kind: "Documents", icone: "i-siren",
+      titre: "Fiche bilan secours", sub: `Arrivée par « ${moyenTxt} » : consulter le bilan de prise en charge`,
+      cta: "Ouvrir la fiche secours", run: () => smartDocument("tab-secours", "recuperationfichesecours.html") });
+  }
+
+  // ---------- Dossier médical : « Remplir … » ----------
+  if (iaoFait && !histTxt) {
+    add({ id: "dos-histoire", sig: "x", tone: "primary", kind: "Dossier", icone: "i-pen",
+      titre: "Remplir l'histoire de la maladie", sub: "Circonstances, début des symptômes, évolution",
+      cta: "Écrire l'histoire", run: () => smartAller("dossier", { focus: "histoire" }) });
+  }
+  if (iaoFait && !auscTxt && exFaits === 0) {
+    add({ id: "dos-ausc", sig: "x", tone: "primary", kind: "Dossier", icone: "i-stethoscope",
+      titre: "Remplir l'examen clinique", sub: "Auscultation et examen physique non notés",
+      cta: "Saisir l'examen", run: () => smartAller("dossier", { focus: "auscultation" }) });
+  }
+  if (!atcdTxt && iaoFait) {
+    add({ id: "dos-atcd-ancienne", sig: "x", tone: "primary", kind: "Dossier", icone: "i-folder-open",
+      titre: "Reprendre depuis une ancienne hospitalisation", sub: "Récupérer antécédents et traitements d'un précédent passage",
+      cta: "Reprendre les antécédents", run: () => smartAller("dossier", { focus: "antecedents", apres: () => window.remplirDepuisAncienneHospi?.("antecedents") }) });
+  }
+
+  // ---------- Contexte clinique ----------
+  if (/thorac|oppression|douleur.*poitrine|infarctus|syndrome coronaire/.test(motifTexte) && exDemandes === 0) {
+    add({ id: "clin-ecg-immediat", sig: "x", tone: "late", kind: "Priorité", icone: "i-heart-pulse",
+      titre: "Douleur thoracique : ECG immédiat", sub: "ECG dans les 10 minutes, puis bilan cardiaque (troponine) selon avis médical",
+      cta: "Demander l'ECG", run: () => smartPreparerExamen("ECG") });
+  }
+  if (/avc|d[ée]ficit|paralysie|aphasie|h[ée]mipl[ée]gie|troubles? de la parole|paralysie faciale/.test(motifTexte)) {
+    add({ id: "clin-avc", sig: "x", tone: "late", kind: "Priorité", icone: "i-siren",
+      titre: "Suspicion d'AVC : heure de début ?", sub: "Noter l'heure de début des symptômes et alerter la filière neurovasculaire",
+      cta: "Noter l'heure de début", run: () => smartAller("dossier", { focus: "histoire", apres: () => window.ajouterHorodatageDans?.("histoire") }) });
+  }
+  if (/dyspn|essouffl|asthme|d[ée]tresse resp|toux|bronch|saturation/.test(motifTexte)) {
+    add({ id: "clin-spo2", sig: "x", tone: "warn", kind: "Surveillance", icone: "i-activity",
+      titre: "Contrôler SpO2 et fréquence respiratoire", sub: "Gêne respiratoire détectée dans le dossier",
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+  if (/fi[èe]vre|frisson|infect|sepsis|pyr[ée]x|angine|grippe|covid/.test(motifTexte)) {
+    add({ id: "clin-temp", sig: "x", tone: "warn", kind: "Surveillance", icone: "i-activity",
+      titre: "Prendre la température", sub: "Contexte infectieux : température, FC, TA et FR à tracer",
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+  if (/toux|fi[èe]vre|diarrh|gastro|varicelle|rougeole|covid|grippe|tuberculose|bmr|bhr|gale/.test(motifTexte)) {
+    add({ id: "clin-isolement", sig: "x", tone: "warn", kind: "Hygiène", icone: "i-shield",
+      titre: "Précautions complémentaires ?", sub: "Contexte à risque de transmission : isolement gouttelettes / contact à évaluer",
+      cta: "Noter dans les vigilances", run: () => smartAller("patient", { focus: "vigilances" }) });
+  }
+  if (/malaise|confusion|perte de connaissance|coma|convuls|somnolen|diab[èe]t|hypogly|hypergly/.test(motifTexte) || terrainDiabete) {
+    add({ id: "clin-glycemie", sig: "x", tone: "warn", kind: "Surveillance", icone: "i-activity",
+      titre: "Glycémie capillaire", sub: "À contrôler devant malaise, confusion ou terrain diabétique",
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+  if (/plaie|coupure|morsure|br[ûu]lure|griffure|[ée]corchure/.test(motifTexte)) {
+    add({ id: "clin-tetanos", sig: "x", tone: "warn", kind: "Prévention", icone: "i-syringe",
+      titre: "Statut antitétanique", sub: "Plaie ou brûlure : vérifier la date du dernier rappel",
+      cta: "Noter dans les antécédents", run: () => smartAller("dossier", { focus: "antecedents", apres: () => window.ajouterHorodatageDans?.("antecedents") }) });
+    if (actes.length === 0) {
+      add({ id: "clin-soin-plaie", sig: "x", tone: "primary", kind: "Soins", icone: "i-syringe",
+        titre: "Planifier le soin de la plaie", sub: "Nettoyage, suture ou pansement à programmer",
+        cta: "Planifier un acte", run: () => smartAller("actes") });
+    }
+  }
+  if (sexeF && age !== null && age >= 12 && age <= 50 && /abdo|ventre|pelvi|vomi|naus|lombaire|saignement vagin|m[ée]trorragie/.test(motifTexte)) {
+    add({ id: "clin-hcg", sig: "x", tone: "warn", kind: "Sécurité examen", icone: "i-warn",
+      titre: "Grossesse possible ? β-hCG", sub: "À vérifier avant imagerie ou traitement à risque",
+      cta: "Demander un β-hCG", run: () => smartPreparerExamen("Biologie") });
+  }
+  if (/chute|malaise|vertige/.test(motifTexte) && age !== null && age >= 65) {
+    add({ id: "clin-chute-eval", sig: "x", tone: "warn", kind: "Gériatrie", icone: "i-person",
+      titre: "Chute du sujet âgé : en chercher la cause", sub: "Hypotension orthostatique, ECG, glycémie, traitements en cause, traumatisme associé",
+      cta: "Noter l'évaluation", run: () => smartAller("dossier", { focus: "evolutionTexte", apres: () => window.ajouterHorodatageDans?.("evolutionTexte") }) });
+  }
+  if (/alcool|[ée]thyl|ivresse|intoxication|overdose|stup[ée]fiant|surdosage/.test(motifTexte)) {
+    add({ id: "clin-intox", sig: "x", tone: "warn", kind: "Surveillance", icone: "i-alert",
+      titre: "Intoxication : surveillance rapprochée", sub: "Conscience, FR, glycémie ; rechercher la co-ingestion et prévenir le centre antipoison si besoin",
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+  if (age !== null && age < 18) {
+    add({ id: "clin-poids", sig: String(age), tone: "primary", kind: "Pédiatrie", icone: "i-activity",
+      titre: "Peser l'enfant", sub: "Le poids conditionne les doses de traitement",
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+  if (contexteDouleur && meds.length === 0) {
+    add({ id: "clin-antalgique", sig: "x", tone: "primary", kind: "Traitement", icone: "i-pill",
+      titre: "Aucun antalgique prescrit", sub: "Contexte douloureux sans traitement planifié",
+      cta: "Ouvrir les traitements", run: () => smartAller("medsurgences") });
+  }
+  if (gravAlerte && !medFait && idMed) {
+    add({ id: "notif-grave", sig: gravite, tone: "late", kind: "Relance", icone: "i-mail",
+      titre: "Prévenir le médecin : patient grave", sub: `Tri ${gravite} · aucun examen médical encore tracé`,
+      cta: "Envoyer la notification", run: () => smartNotifier(idMed, "🚨 Patient prioritaire",
+        `Patient : ${nomPatient}\nTri : ${gravite}\nMotif : ${motif || "—"}`, "Notification du médecin référent (patient grave) — action rapide") });
+  }
+  if (actesEchus.length > 0 && idInf && actesRetard.length === 0) {
+    add({ id: "notif-soins", sig: String(actesEchus.length), tone: "primary", kind: "Relance", icone: "i-heart-pulse",
+      titre: "Prévenir l'infirmier : soins à faire", sub: `${actesEchus.length} acte${pl(actesEchus.length, "", "s")} à réaliser maintenant`,
+      cta: "Envoyer la notification", run: () => smartNotifier(idInf, "💉 Soins à réaliser",
+        `Patient : ${nomPatient}\n${actesEchus.length} acte(s) à réaliser`, "Notification de l'infirmier référent (soins à faire) — action rapide") });
+  }
+  if (attenteMed !== null && attenteMed >= 120) {
+    add({ id: "attente-constantes", sig: String(Math.floor(attenteMed / 60)), tone: "warn", kind: "Surveillance", icone: "i-clock",
+      titre: "Attente longue : refaire les constantes", sub: `En attente depuis ${smartDuree(attenteMed)} : réévaluer l'état du patient`,
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+
+  // ---------- Documents ----------
+  if (exAttente > 0) {
+    add({ id: "docs-presc-exam", sig: String(exAttente), tone: "ok", kind: "Documents", icone: "i-file-text",
+      titre: "Imprimer la prescription d'examens", sub: `${exAttente} examen${pl(exAttente, "", "s")} en attente : document à remettre`,
+      cta: "Ouvrir la prescription", run: () => smartDocument("tab-exams", "prescriptionexamensf.html") });
+  }
+  if (exFaits > 0 || actesFaits > 0) {
+    add({ id: "docs-patient", sig: String(exFaits + actesFaits), tone: "ok", kind: "Documents", icone: "i-folder",
+      titre: "Documents du patient", sub: "Consulter ou ajouter comptes rendus, images et pièces jointes",
+      cta: "Ouvrir les documents", run: () => smartDocument("tab-docs", "docs.html") });
+  }
+  if (iaoFait) {
+    add({ id: "docs-etiq", sig: "x", tone: "ok", kind: "Documents", icone: "i-clipboard",
+      titre: "Imprimer les étiquettes", sub: "Étiquettes patient pour prélèvements et dossier",
+      cta: "Ouvrir les étiquettes", run: () => smartDocument("tab-etiq", "etiquettesf.html") });
+  }
+  if (medFait && sType !== "Retour à domicile") {
+    add({ id: "docs-certif-presence", sig: "x", tone: "ok", kind: "Documents", icone: "i-file-text",
+      titre: "Certificat de présence ?", sub: "Justificatif employeur, école ou assurance",
+      cta: "Ouvrir les certificats", run: () => smartDocument("tab-cert", "Certificatmedicalf.html") });
+  }
+  if (sType === "Décès") {
+    add({ id: "sortie-deces", sig: "x", tone: "late", kind: "Sortie", icone: "i-moon",
+      titre: "Certificat de décès", sub: "Établir le certificat et prévenir la famille",
+      cta: "Ouvrir les certificats", run: () => smartDocument("tab-cert", "Certificatmedicalf.html") });
+  }
+
+  // ---------- Sortie ----------
+  const optionsSortie = Array.isArray(sortie.options) ? sortie.options : [];
+  if (optionsSortie.some(o => /ambulance/i.test(o))) {
+    add({ id: "sortie-ambu", sig: "x", tone: "primary", kind: "Sortie", icone: "i-ambulance",
+      titre: "Organiser le transport ambulance", sub: "Option de sortie cochée : transport à commander",
+      cta: "Ouvrir la sortie", run: () => smartAller("sortie", { focus: "optionsSpecifiques" }) });
+  }
+  if (optionsSortie.some(o => /Suivi a domicile/i.test(o))) {
+    add({ id: "sortie-suivi", sig: "x", tone: "primary", kind: "Sortie", icone: "i-clipboard",
+      titre: "Planifier le suivi à domicile", sub: "Remettre les consignes et prévoir la consultation de contrôle",
+      cta: "Ouvrir les fiches conseils", run: () => smartDocument("tab-fiches", "fichesconseilf.html") });
+  }
+  if (optionsSortie.some(o => /Avis specialiste/i.test(o))) {
+    add({ id: "sortie-avis-lettre", sig: "x", tone: "primary", kind: "Documents", icone: "i-mail",
+      titre: "Courrier au confrère", sub: "Avis spécialiste demandé : préparer le courrier",
+      cta: "Ouvrir les lettres", run: () => smartDocument("tab-lettres", "lettres.html") });
+  }
+  if (sType && !hosp.hospitalisationTerminee) {
+    add({ id: "sortie-facturer", sig: sType, tone: "ok", kind: "Sortie", icone: "i-euro",
+      titre: "Facturer le passage", sub: "Sortie enregistrée : facturation avant clôture",
+      cta: "Ouvrir la facturation", run: () => smartAller("sortie", { focus: "btnFacturerSortie" }) });
+  }
+  if (sType === "autre" && !txt(sortie.autre)) {
+    add({ id: "sortie-autre", sig: "x", tone: "warn", kind: "Sortie", icone: "i-pen",
+      titre: "Préciser le type de sortie", sub: "Sortie « autre » sans précision",
+      cta: "Préciser", run: () => smartAller("sortie", { focus: "champAutreSortie" }) });
+  }
+
+  // ---------- Historique ----------
+  if (iaoFait) {
+    add({ id: "hist-voir", sig: "x", tone: "ok", kind: "Suivi", icone: "i-history",
+      titre: "Consulter l'historique", sub: "Voir toutes les actions tracées sur ce dossier",
+      cta: "Ouvrir l'historique", run: () => smartAller("historique") });
+  }
+
   const rang = { late: 0, warn: 1, primary: 2, ok: 3 };
   T.sort((a, b) => rang[a.tone] - rang[b.tone]);
   return { tuiles: T, chips };
@@ -2731,7 +2995,7 @@ function smartRendre() {
     return;
   }
 
-  const tuiles = res.tuiles.filter(t => !smartIgnorees.has(t.id + "|" + t.sig)).slice(0, 16);
+  const tuiles = res.tuiles.filter(t => !smartIgnorees.has(t.id + "|" + t.sig)).slice(0, 30);
   smartCount.textContent = tuiles.length;
 
   smartChips.replaceChildren();
