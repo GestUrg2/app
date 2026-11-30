@@ -300,6 +300,34 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
   #confirmDeleteModal .modal-content{border-radius:20px;padding-bottom:26px}
   #pdfModal .modal-content{height:92dvh}
 }
+.documents-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    visibility: visible !important;
+}
+
+#btnAddDoc {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 100 !important;
+    min-height: 48px !important;
+    background: #0b6fa4 !important;
+    color: white !important;
+}
+
+@media(max-width:520px) {
+    .documents-header {
+        flex-direction: column !important;
+    }
+
+    #btnAddDoc {
+        width: 100% !important;
+    }
+}
 </style>
 
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
