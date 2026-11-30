@@ -3108,7 +3108,13 @@ function smartCalculer(hosp, p) {
 }
 function smartRendre() {
   if (!smartHosp) return;
-  if (smartHosp.hospitalisationTerminee) { smartBar.hidden = true; return; }
+  if (smartHosp.hospitalisationTerminee) {
+    smartBar.hidden = true;
+    smartCount.textContent = "0";
+    smartLauncherCount.textContent = "0";
+    smartLauncherCount.hidden = false;
+    return;
+  }
   smartBar.hidden = false;
 
   let res;
@@ -3126,7 +3132,7 @@ function smartRendre() {
   const tuiles = res.tuiles.filter(t => !smartIgnorees.has(t.id + "|" + t.sig)).slice(0, 30);
   smartCount.textContent = tuiles.length;
   smartLauncherCount.textContent = tuiles.length > 99 ? "99+" : String(tuiles.length);
-  smartLauncherCount.hidden = tuiles.length === 0;
+  smartLauncherCount.hidden = false;
 
   const clesActuelles = new Set(tuiles.map(t => t.id + "|" + t.sig));
   if (smartPreviousKeys !== null) {
@@ -3213,7 +3219,7 @@ let smartHospId = null;
 function smartMessageVide(texte) {
   smartCount.textContent = "0";
   smartLauncherCount.textContent = "0";
-  smartLauncherCount.hidden = true;
+  smartLauncherCount.hidden = false;
   smartChips.replaceChildren();
   smartRail.replaceChildren();
   const e = document.createElement("div");
