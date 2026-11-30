@@ -970,7 +970,72 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
   .stile{flex-basis:min(78vw,262px)}
 }
 
-/* ---------- Détection de documents depuis « Traitement de sortie » ---------- */
+/* ---------- SUGGESTIONS FLOTTANTES (style assistant macOS) ---------- */
+.smart{
+  position:fixed;z-index:1500;right:24px;bottom:92px;
+  width:min(430px,calc(100vw - 32px));
+  max-height:min( min(720px,78dvh),calc(100dvh - 120px));
+  display:flex;flex-direction:column;gap:12px;
+  padding:16px;background:rgba(255,255,255,.97);
+  border:1px solid rgba(190,205,218,.9);border-radius:20px;
+  box-shadow:0 18px 55px rgba(17,35,54,.22),0 3px 10px rgba(17,35,54,.08);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(12px) scale(.98);transform-origin:bottom right;
+  transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1),visibility .2s;
+}
+.smart.open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.smart-head{flex:none;margin:0;min-height:38px}
+.smart-title{font-size:15px}
+.smart-sub{display:block}
+.smart-toggle{margin-left:auto}
+.smart-undo{margin-left:0;max-width:48%;overflow:hidden}
+.smart-rail{
+  display:flex;flex:1 1 auto;min-height:0;flex-direction:column;gap:9px;
+  overflow-x:hidden;overflow-y:auto;padding:2px 4px 4px 2px;
+  overscroll-behavior:contain;scroll-snap-type:none;
+}
+.stile{flex:0 0 auto;width:100%;min-height:112px}
+.smart-chips{flex:none;margin:0;max-height:76px;overflow:auto}
+.smart-launcher{
+  position:fixed;right:24px;bottom:22px;z-index:1501;
+  min-width:62px;height:62px;padding:0 19px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  color:#fff;background:linear-gradient(145deg,#0b78b5,#075b8a);
+  border:1px solid rgba(255,255,255,.35);border-radius:999px;
+  box-shadow:0 8px 24px rgba(7,91,138,.32),0 2px 6px rgba(17,35,54,.15);
+  cursor:pointer;touch-action:manipulation;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.smart-launcher:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(7,91,138,.38)}
+.smart-launcher:active{transform:scale(.96)}
+.smart-launcher .i{width:24px;height:24px;stroke-width:2.2}
+.smart-launcher-label{font-size:14px;font-weight:700;white-space:nowrap}
+.smart-launcher-count{
+  position:absolute;top:-5px;right:-4px;min-width:23px;height:23px;padding:0 6px;
+  display:grid;place-items:center;border:2px solid #fff;border-radius:999px;
+  color:#fff;background:#d83b45;font-size:11px;font-weight:800;line-height:1;
+  box-shadow:0 2px 7px rgba(0,0,0,.18)
+}
+.smart-launcher-count[hidden]{display:none}
+.smart-launcher.has-new{animation:smartMacBounce .72s cubic-bezier(.28,.84,.42,1) both}
+@keyframes smartMacBounce{
+  0%,100%{transform:translateY(0) scale(1)}
+  18%{transform:translateY(-13px) scale(1.04)}
+  38%{transform:translateY(0) scale(.98)}
+  55%{transform:translateY(-7px) scale(1.02)}
+  72%{transform:translateY(0) scale(1)}
+}
+@media(max-width:640px){
+  .smart{right:12px;bottom:86px;width:calc(100vw - 24px);max-height: min(76dvh,680px);padding:14px;border-radius:18px}
+  .smart-launcher{right:16px;bottom:16px;height:56px;min-width:56px;padding:0 16px}
+  .smart-sub{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .smart,.smart-launcher{transition:none}
+  .smart-launcher.has-new{animation:none}
+}
+\n/* ---------- Détection de documents depuis « Traitement de sortie » ---------- */
 .sortie-doc-wrap{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
 @media (min-width:1000px){.sortie-doc-wrap{grid-template-columns:minmax(0,1fr) minmax(340px,430px)}}
 .sdoc{border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow-sm);overflow:hidden}
@@ -1120,16 +1185,21 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
   </nav>
 
 <div class="content">
-<div id="smartBar" class="smart" aria-label="Actions rapides">
+<div id="smartBar" class="smart" aria-label="Suggestions intelligentes" role="dialog" aria-modal="false" aria-labelledby="smartPanelTitle">
   <div class="smart-head">
-    <div class="smart-title"><span class="spark"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg></span>Actions rapides<span id="smartCount" class="smart-count">0</span></div>
-    <span class="smart-sub">Suggestions selon l’état du dossier</span>
+    <div class="smart-title" id="smartPanelTitle"><span class="spark"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg></span>Suggestions<span id="smartCount" class="smart-count">0</span></div>
+    <span class="smart-sub">Selon l’état du dossier patient</span>
     <div id="smartUndo" class="smart-undo" hidden role="status"></div>
-    <button id="smartToggle" class="smart-toggle" type="button" aria-expanded="true" aria-label="Réduire les actions rapides" title="Réduire / déployer"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+    <button id="smartToggle" class="smart-toggle" type="button" aria-expanded="true" aria-label="Fermer les suggestions" title="Fermer les suggestions"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
   <div id="smartChips" class="smart-chips"></div>
   <div id="smartRail" class="smart-rail"><div class="s-empty"><span>Analyse du dossier…</span></div></div>
 </div>
+<button id="smartLauncher" class="smart-launcher" type="button" aria-label="Ouvrir les suggestions" aria-controls="smartBar" aria-expanded="false" title="Suggestions intelligentes">
+  <svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg>
+  <span class="smart-launcher-label">Suggestions</span>
+  <span id="smartLauncherCount" class="smart-launcher-count" hidden>0</span>
+</button>
 <section id="panel-patient" class="panel">
   <div class="panel-head"><h3 class="panel-title"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-id"/></svg></span>Identité patient</h3><p class="hint">Informations d’état civil et points de vigilance.</p></div>
   <div class="panel-body">
@@ -2242,6 +2312,27 @@ let smartIgnorees = new Set();
 let smartHosp = null;
 let smartPatient = null;
 let smartUndoTimer = null;
+let smartPreviousKeys = null;
+let smartLauncher = document.getElementById("smartLauncher");
+let smartLauncherCount = document.getElementById("smartLauncherCount");
+function smartOuvrir(ouvrir) {
+  smartBar.classList.toggle("open", !!ouvrir);
+  smartLauncher.setAttribute("aria-expanded", String(!!ouvrir));
+  smartLauncher.setAttribute("aria-label", ouvrir ? "Fermer les suggestions" : "Ouvrir les suggestions");
+  if (ouvrir) {
+    smartLauncher.classList.remove("has-new");
+    smartToggle.focus({ preventScroll: true });
+  }
+}
+smartLauncher.addEventListener("click", () => smartOuvrir(!smartBar.classList.contains("open")));
+smartToggle.addEventListener("click", () => {
+  smartOuvrir(false);
+  smartLauncher.focus({ preventScroll: true });
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && smartBar.classList.contains("open")) smartOuvrir(false);
+});
+
 try { smartIgnorees = new Set(JSON.parse(sessionStorage.getItem("smartIgn:" + patientId) || "[]")); } catch (e) {}
 function smartSauverIgnorees() {
   try { sessionStorage.setItem("smartIgn:" + patientId, JSON.stringify([...smartIgnorees])); } catch (e) {}
@@ -3034,6 +3125,19 @@ function smartRendre() {
 
   const tuiles = res.tuiles.filter(t => !smartIgnorees.has(t.id + "|" + t.sig)).slice(0, 30);
   smartCount.textContent = tuiles.length;
+  smartLauncherCount.textContent = tuiles.length > 99 ? "99+" : String(tuiles.length);
+  smartLauncherCount.hidden = tuiles.length === 0;
+
+  const clesActuelles = new Set(tuiles.map(t => t.id + "|" + t.sig));
+  if (smartPreviousKeys !== null) {
+    const nouvelle = [...clesActuelles].some(k => !smartPreviousKeys.has(k));
+    if (nouvelle && !smartBar.classList.contains("open")) {
+      smartLauncher.classList.remove("has-new");
+      void smartLauncher.offsetWidth;
+      smartLauncher.classList.add("has-new");
+    }
+  }
+  smartPreviousKeys = clesActuelles;
 
   smartChips.replaceChildren();
   res.chips.forEach(c => {
@@ -3095,20 +3199,7 @@ function smartRendre() {
   });
 }
 
-(function () {
-  const appliquer = reduit => {
-    smartBar.classList.toggle("collapsed", reduit);
-    smartToggle.setAttribute("aria-expanded", String(!reduit));
-  };
-  let reduit = false;
-  try { reduit = localStorage.getItem("smartBarReduit") === "1"; } catch (e) {}
-  appliquer(reduit);
-  smartToggle.addEventListener("click", () => {
-    const r = !smartBar.classList.contains("collapsed");
-    appliquer(r);
-    try { localStorage.setItem("smartBarReduit", r ? "1" : "0"); } catch (e) {}
-  });
-})();
+
 
 window.majActionsRapides = (hosp, patientData) => {
   smartHosp = hosp;
@@ -3121,6 +3212,8 @@ let smartUnsubHosp = null;
 let smartHospId = null;
 function smartMessageVide(texte) {
   smartCount.textContent = "0";
+  smartLauncherCount.textContent = "0";
+  smartLauncherCount.hidden = true;
   smartChips.replaceChildren();
   smartRail.replaceChildren();
   const e = document.createElement("div");
