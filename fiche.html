@@ -2302,12 +2302,20 @@ function smartCalculer(hosp, p) {
   const nonVide = v => { const s = txt(v).toLowerCase(); return !!s && !/^(aucun|aucune|non|rien|ras|nc|n\/a|-)\b/.test(s); };
   const add = t => T.push(t);
 
+  // ---------- Extraction complète des données ----------
   const pdc = txt(hosp.pdcStatut);
   const dm = hosp.dossierMedical || {};
-  const iaoFait = !!txt(dm.questionnaire);
+  const iaoTxt = txt(dm.questionnaire);
+  const atcdTxt = txt(dm.antecedents);
+  const tttTxt = txt(dm.traitements);
+  const histTxt = txt(dm.histoire);
+  const auscTxt = txt(dm.auscultation);
   const evo = txt(hosp.evolution);
-  const medFait = !!(txt(dm.histoire) || txt(dm.auscultation) || evo);
+
+  const iaoFait = !!iaoTxt;
+  const medFait = !!(histTxt || auscTxt || evo);
   const verrou = PEC_VERROUILLES.includes(pdc);
+  const texteCliniqueGlobal = [hosp.motif, iaoTxt, atcdTxt, tttTxt, histTxt, auscTxt, evo].filter(Boolean).join(" ");
 
   const nomPatient = [p.prenom, p.nom].filter(Boolean).join(" ") || "Patient";
   let age = null;
@@ -2328,6 +2336,7 @@ function smartCalculer(hosp, p) {
   const actesEchus = actesAttente.filter(a => { const m = minutes(a); return m !== null && m >= -10; });
   const actesRetard = actesAttente.filter(a => { const m = minutes(a); return m !== null && m > 10; });
   const actesProches = actesAttente.map(minutes).filter(m => m !== null && m < -10 && m >= -30);
+
   const meds = hosp.meds || [];
   const medsAttente = meds.filter(m => m.status !== "pris");
   const medsRetard = medsAttente.filter(m => { const x = minutes(m); return x !== null && x > 10; });
@@ -2338,54 +2347,130 @@ function smartCalculer(hosp, p) {
   const idInf = eq.infirmierReferent && eq.infirmierReferent.id;
   const aMed = !!(eq.medecinReferent && (eq.medecinReferent.id || eq.medecinReferent.nom));
   const aInf = !!(eq.infirmierReferent && (eq.infirmierReferent.id || eq.infirmierReferent.nom));
+
   const sortie = hosp.sortie || {};
   const sType = sortie.type || "";
   const motif = txt(hosp.motif);
+  const position = txt(hosp.positionPatient);
+  const gravite = txt(hosp.gravite);
+  const service = txt(hosp.service);
   const debutIAO = smartDate(hosp.datePremierVuTS);
   const attenteMed = (iaoFait && !medFait && debutIAO) ? (maintenant - debutIAO) / 60000 : null;
+  const verifsId = Array.isArray(p.identiteVerifications) ? p.identiteVerifications : [];
+
+  // Détections cliniques croisées
+  const sousAnticoag = /\b(avk|previscan|coumadine|warfarine|xarelto|rivaroxaban|eliquis|apixaban|pradaxa|dabigatran|lovenox|innohep|fragmine|calciparine|heparine|anticoagulant|plavix|clopidogrel|brilique|efient|kardegic|aspirine)\b/i.test(tttTxt + " " + atcdTxt);
+  const terrainDiabete = /\b(diab[èe]t|insuline|metformine|glucophage|stagid|novorapid|lantus|toujeo|ozempic|jardiance|forxiga|gliclazide)\b/i.test(tttTxt + " " + atcdTxt);
+  const terrainInsuffRenale = /\b(insuffisance r[ée]nale|irc\b|dialys|greffe r[ée]nale|clairance|dfg)\b/i.test(atcdTxt);
+  const contexteDouleur = /\b(douleur|algie|c[ée]phal|colique|fracture|trauma|oppression|thoracique|lombalgie|br[ûu]lure|plaie)\b/i.test(motif + " " + iaoTxt);
+  const evaluationDouleurNote = /\b(eva|en\s*[:=]?\s*\d+|douleur\s*[:=]?\s*\d+\/10|antalgique|parac[ée]tamol|morphine|acupan|tramadol)\b/i.test(evo + " " + iaoTxt);
 
   // ---------- Puces de synthèse ----------
   chips.push({ txt: `PEC : <b>${pdc || "non définie"}</b>`, tone: pdc ? "primary" : "warn" });
+  if (gravite) chips.push({ txt: `Tri : <b>${gravite}</b>`, tone: ["Urgences_Vitales", "P0", "P1"].includes(gravite) ? "late" : "primary" });
   if (exDemandes) chips.push({ txt: `Examens <b>${exFaits}/${exDemandes}</b>`, tone: exAttente ? "primary" : "ok" });
   if (actes.length) chips.push({ txt: `Actes <b>${actesFaits}/${actes.length}</b>${actesRetard.length ? ` · ${actesRetard.length} en retard` : ""}`, tone: actesRetard.length ? "late" : "ok" });
   if (meds.length) chips.push({ txt: `Traitements <b>${meds.length - medsAttente.length}/${meds.length}</b>${medsRetard.length ? ` · ${medsRetard.length} en retard` : ""}`, tone: medsRetard.length ? "late" : "ok" });
   if (age !== null) chips.push({ txt: `<b>${age}</b> ans`, tone: age < 18 || age >= 75 ? "warn" : "" });
   if (nonVide(p.allergies)) chips.push({ txt: "Allergie : <b>" + txt(p.allergies).replace(/[<>&]/g, "") + "</b>", tone: "late" });
+  if (sousAnticoag) chips.push({ txt: "<b>Anticoagulant / AAP</b>", tone: "warn" });
   if (attenteMed !== null) chips.push({ txt: `Attente médecin : <b>${smartDuree(attenteMed)}</b>`, tone: attenteMed >= SEUIL_ATTENTE_MED ? "warn" : "" });
 
-  // ---------- Sécurité ----------
+  // ---------- Sécurité & Vigilances cliniques ----------
   if (nonVide(p.allergies)) {
-    add({ id: "secu-allergie", sig: txt(p.allergies), tone: "late", kind: "Sécurité", icone: "i-warn",
-      titre: "Allergie connue", sub: `${txt(p.allergies)} · à vérifier avant toute prescription`,
+    add({ id: "secu-allergie", sig: txt(p.allergies) + "|" + p.importanceAllergies, tone: "late", kind: "Sécurité", icone: "i-warn",
+      titre: p.importanceAllergies ? "⚠️ ALLERGIE MAJEURE" : "Allergie connue",
+      sub: `${txt(p.allergies)} · à vérifier avant toute prescription`,
       cta: "Voir les traitements", run: () => smartAller("medsurgences") });
   } else if (!txt(p.allergies)) {
     add({ id: "secu-allergie-vide", sig: "x", tone: "warn", kind: "Sécurité", icone: "i-warn",
       titre: "Allergies non renseignées", sub: "À demander avant d'administrer un traitement",
       cta: "Renseigner", run: () => smartAller("patient", { focus: "allergies" }) });
   }
+
   if (nonVide(p.vigilances)) {
     add({ id: "secu-vigilance", sig: txt(p.vigilances), tone: "warn", kind: "Vigilance", icone: "i-shield",
       titre: "Point de vigilance", sub: txt(p.vigilances),
       cta: "Voir l'identité", run: () => smartAller("patient", { focus: "vigilances" }) });
   }
-  if (["Urgences_Vitales", "P0"].includes(hosp.gravite) && pdc !== PEC_CIBLES.dechocage && !medFait) {
+
+  if (sousAnticoag && /chute|traumat|cr[âa]n|saign|h[ée]morrag|m[ée]l[ée]na|h[ée]mat[ée]m[èe]se|epistaxis/i.test(texteCliniqueGlobal)) {
+    add({ id: "clin-anticoag-trauma", sig: "ac", tone: "late", kind: "Risque hémorragique", icone: "i-alert",
+      titre: "Anticoagulant / AAP + risque saignement",
+      sub: "Traumatisme ou saignement sous traitement : évaluer scanner / bilan hémostase / antagonisation",
+      cta: "Ouvrir les examens", run: () => smartAller("examens") });
+  } else if (sousAnticoag) {
+    add({ id: "clin-anticoag-info", sig: "ac-info", tone: "warn", kind: "Terrain", icone: "i-pill",
+      titre: "Patient sous anticoagulant / AAP",
+      sub: "Vérifier l'observance et adapter les gestes invasifs",
+      cta: "Voir traitements", run: () => smartAller("dossier", { focus: "traitements" }) });
+  }
+
+  if (terrainDiabete) {
+    add({ id: "clin-diabete", sig: "diab", tone: "primary", kind: "Surveillance", icone: "i-activity",
+      titre: "Patient diabétique",
+      sub: "Contrôler la glycémie capillaire et la cétonémie si décompensation",
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+
+  if (terrainInsuffRenale && exams.some(e => /scanner|tdm|angio|inject/i.test(e.type || ""))) {
+    add({ id: "clin-rein-injection", sig: "rein", tone: "late", kind: "Sécurité examen", icone: "i-warn",
+      titre: "Insuffisance rénale + imagerie",
+      sub: "Vérifier la clairance de la créatinine avant injection de produit de contraste",
+      cta: "Vérifier les examens", run: () => smartAller("examens") });
+  }
+
+  if (["Urgences_Vitales", "P0"].includes(gravite) && pdc !== PEC_CIBLES.dechocage && !medFait) {
     add({ id: "pec-dechocage", sig: pdc, tone: "late", kind: "Statut PEC", icone: "i-siren",
       titre: "Patient grave : déchocage ?",
-      sub: `Gravité ${hosp.gravite === "P0" ? "P0" : "urgences vitales"} · statut actuel : ${pdc || "—"}`,
+      sub: `Gravité ${gravite === "P0" ? "P0" : "urgences vitales"} · statut actuel : ${pdc || "—"}`,
       cta: `Passer en « ${PEC_CIBLES.dechocage} »`, run: () => smartAppliquerPEC(PEC_CIBLES.dechocage) });
   }
+
   if (age !== null && age < 18) {
     add({ id: "reco-mineur", sig: String(age), tone: "warn", kind: "Recommandation", icone: "i-user",
-      titre: `Patient mineur (${age} ans)`, sub: "Joindre le représentant légal, vérifier l'autorisation de soins",
+      titre: `Patient mineur (${age} ans)`, sub: "Joindre le représentant légal, vérifier l'autorisation de soins et le poids",
       cta: "Voir l'identité", run: () => smartAller("patient") });
   }
+
   if (age !== null && age >= 75) {
-    add({ id: "reco-age", sig: String(age), tone: "primary", kind: "Recommandation", icone: "i-person",
+    add({ id: "reco-age", sig: String(age), tone: "primary", kind: "Gériatrie", icone: "i-person",
       titre: `Patient de ${age} ans`, sub: "Risque de chute, traitements à jour, contacter les proches ou le médecin traitant",
       cta: "Voir le dossier", run: () => smartAller("dossier", { focus: "traitements" }) });
   }
 
-  // ---------- Admission / orientation ----------
+  if (age !== null && age >= 65 && position === "allonge") {
+    add({ id: "clin-chute-mtev", sig: age + "|" + position, tone: "warn", kind: "Prévention", icone: "i-shield",
+      titre: "Alitement prolongé & risque de chute",
+      sub: `Patient de ${age} ans allongé : vérifier barrières de lit et prévention thromboembolique`,
+      cta: "Ouvrir les actes", run: () => smartAller("actes") });
+  }
+
+  if (contexteDouleur && !evaluationDouleurNote) {
+    add({ id: "clin-douleur", sig: motif, tone: "primary", kind: "Évaluation", icone: "i-activity",
+      titre: "Évaluer la douleur (EVA / EN)",
+      sub: "Contexte douloureux détecté sans score ou antalgie tracée dans l'évolution",
+      cta: "Noter l'évaluation", run: () => smartAller("dossier", { focus: "evolutionTexte", apres: () => window.ajouterHorodatageDans?.("evolutionTexte") }) });
+  }
+
+  if (age !== null && age >= 70 && !medFait) {
+    add({ id: "clin-news2", sig: String(age), tone: "primary", kind: "Surveillance", icone: "i-heart-pulse",
+      titre: "Surveillance constantes / NEWS2",
+      sub: "Patient senior : contrôler TA, FC, FR, SpO2 et température",
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+
+  // ---------- Identitovigilance & Administratif ----------
+  if (verifsId.length === 0) {
+    add({ id: "admin-verif-id", sig: "0", tone: "warn", kind: "Identitovigilance", icone: "i-id",
+      titre: "Identité non vérifiée",
+      sub: "Aucune pièce d'identité contrôlée sur ce dossier",
+      cta: "Vérifier l'identité", run: () => {
+        document.getElementById("btnAdmin")?.click();
+      } });
+  }
+
+  // ---------- Admission / Orientation ----------
   if (!motif) {
     add({ id: "adm-motif", sig: "x", tone: "warn", kind: "Admission", icone: "i-alert",
       titre: "Motif d'entrée manquant", sub: "Indispensable pour orienter le patient",
@@ -2396,7 +2481,7 @@ function smartCalculer(hosp, p) {
       titre: "Moyen d'entrée non précisé", sub: "Pompiers, SMUR, personnel, famille…",
       cta: "Renseigner", run: () => smartAller("admission", { focus: "moyen" }) });
   }
-  if (!hosp.positionPatient) {
+  if (!position) {
     add({ id: "adm-position", sig: "x", tone: "primary", kind: "Admission", icone: "i-bed",
       titre: "Position du patient ?", sub: "Debout, sur chaise ou allongé",
       cta: "Renseigner", run: () => smartAller("admission") });
@@ -2410,6 +2495,11 @@ function smartCalculer(hosp, p) {
         titre: `Circuit « ${c} » ?`, sub: `Suggestion ${raison} · modifiable`,
         cta: "Appliquer ce circuit", run: () => smartAppliquerCircuit(c) });
     }
+  }
+  if (!service && medFait) {
+    add({ id: "adm-service", sig: "x", tone: "primary", kind: "Orientation", icone: "i-building",
+      titre: "Service idéal non renseigné", sub: "Préciser la spécialité d'orientation si hospitalisation envisagée",
+      cta: "Choisir un service", run: () => smartAller("admission", { focus: "service" }) });
   }
 
   // ---------- Statut PEC ----------
@@ -2525,13 +2615,13 @@ function smartCalculer(hosp, p) {
       titre: "IAO à renseigner", sub: "Recueil initial non rempli",
       cta: "Renseigner", run: () => smartAller("dossier", { focus: "questionnaire" }) });
   }
-  if (iaoFait && (!txt(dm.antecedents) || !txt(dm.traitements))) {
-    const manque = [!txt(dm.antecedents) && "antécédents", !txt(dm.traitements) && "traitements"].filter(Boolean).join(" et ");
+  if (iaoFait && (!atcdTxt || !tttTxt)) {
+    const manque = [!atcdTxt && "antécédents", !tttTxt && "traitements"].filter(Boolean).join(" et ");
     add({ id: "dossier-incomplet", sig: manque, tone: "warn", kind: "Dossier", icone: "i-file-text",
       titre: "Dossier à compléter", sub: `Non renseigné : ${manque}`,
-      cta: "Compléter", run: () => smartAller("dossier", { focus: !txt(dm.antecedents) ? "antecedents" : "traitements" }) });
+      cta: "Compléter", run: () => smartAller("dossier", { focus: !atcdTxt ? "antecedents" : "traitements" }) });
   }
-  if (exFaits > 0 && !txt(dm.auscultation)) {
+  if (exFaits > 0 && !auscTxt) {
     add({ id: "dossier-examen-clin", sig: "x", tone: "warn", kind: "Dossier", icone: "i-stethoscope",
       titre: "Examen clinique non noté", sub: "Des examens sont faits mais l'auscultation est vide",
       cta: "Renseigner", run: () => smartAller("dossier", { focus: "auscultation" }) });
@@ -2607,6 +2697,11 @@ function smartCalculer(hosp, p) {
       titre: "Certificat médical ?", sub: "Arrêt de travail, certificat de présence…",
       cta: "Ouvrir les certificats", run: () => smartAller("documents", { apres: () => window.openDocsTab?.("tab-cert", "Certificatmedicalf.html") }) });
   }
+  if (["Hospitalisation", "Transfert"].includes(sType)) {
+    add({ id: "docs-lettre", sig: sType, tone: "primary", kind: "Documents", icone: "i-mail",
+      titre: "Courrier / Lettre de liaison", sub: `Préparer le courrier de ${sType.toLowerCase()}`,
+      cta: "Ouvrir les lettres", run: () => smartAller("documents", { apres: () => window.openDocsTab?.("tab-lettres", "lettres.html") }) });
+  }
 
   // ---------- Toujours utile ----------
   if (iaoFait) {
@@ -2619,7 +2714,6 @@ function smartCalculer(hosp, p) {
   T.sort((a, b) => rang[a.tone] - rang[b.tone]);
   return { tuiles: T, chips };
 }
-
 function smartRendre() {
   if (!smartHosp) return;
   if (smartHosp.hospitalisationTerminee) { smartBar.hidden = true; return; }
