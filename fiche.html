@@ -952,6 +952,16 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
 .s-x:hover{opacity:1;background:var(--plan-soft)}
 .s-empty{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px dashed var(--line);border-radius:14px;font-size:13px;color:var(--muted);background:#fff}
 .s-empty .i{color:var(--ok);width:18px;height:18px}
+.smart-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}
+.smart.collapsed .smart-chips{display:none}
+.schip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--plan)}
+.schip b{font-weight:700;color:var(--ink)}
+.schip.c-primary{background:var(--primary-soft);border-color:#bcdcee;color:var(--primary-d)}
+.schip.c-ok{background:var(--ok-soft);border-color:#b9e3cb;color:var(--ok)}
+.schip.c-warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
+.schip.c-late{background:var(--late-soft);border-color:#f2bcbc;color:var(--late)}
+.smart-undo.info{background:var(--primary-soft);border-color:#bcdcee}
+.smart-undo.info{padding-right:12px}
 @keyframes sIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.stile,.smart-undo{animation:none}.stile,.s-cta .i,.smart-toggle{transition:none}}
 @media (max-width:900px){
@@ -1076,14 +1086,15 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
   </nav>
 
 <div class="content">
-<div id="smartBar" class="smart" hidden aria-label="Actions rapides">
+<div id="smartBar" class="smart" aria-label="Actions rapides">
   <div class="smart-head">
     <div class="smart-title"><span class="spark"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg></span>Actions rapides<span id="smartCount" class="smart-count">0</span></div>
     <span class="smart-sub">Suggestions selon l’état du dossier</span>
     <div id="smartUndo" class="smart-undo" hidden role="status"></div>
     <button id="smartToggle" class="smart-toggle" type="button" aria-expanded="true" aria-label="Réduire les actions rapides" title="Réduire / déployer"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
   </div>
-  <div id="smartRail" class="smart-rail"></div>
+  <div id="smartChips" class="smart-chips"></div>
+  <div id="smartRail" class="smart-rail"><div class="s-empty"><span>Analyse du dossier…</span></div></div>
 </div>
 <section id="panel-patient" class="panel">
   <div class="panel-head"><h3 class="panel-title"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-id"/></svg></span>Identité patient</h3><p class="hint">Informations d’état civil et points de vigilance.</p></div>
@@ -2153,9 +2164,8 @@ document.getElementById("pdcStatut").addEventListener("change", () => {
 // ============================================================
 // ✨ ACTIONS RAPIDES INTELLIGENTES
 // Raccourcis recalculés en direct d'après le dossier : statut PEC,
-// examens, actes, traitements, équipe, évolution, sortie…
-// Pour changer une règle ou un statut cible : modifier PEC_CIBLES
-// et la fonction smartCalculer() ci-dessous.
+// circuit, examens, actes, traitements, équipe, sécurité, sortie…
+// Pour changer une règle ou un statut cible : PEC_CIBLES et smartCalculer().
 // ============================================================
 const PEC_CIBLES = {
   examen: "Attente examen",
@@ -2165,28 +2175,40 @@ const PEC_CIBLES = {
   avisExterne: "Attente consultation externe",
   dechocage: "Déchocage"
 };
-// Statuts « avancés » qu'on ne propose jamais d'écraser automatiquement
 const PEC_VERROUILLES = ["UHCD", "Attente transfert", "Attente consultation externe", "Attente décision externe", "Déchocage"];
 const PEC_ATTENTE_EXAM = ["Attente examen", "Attente résultats examen"];
 const PEC_DEBUT = ["", "Attente enregistrement", "Attente dossier administratif", "Accès Direct IAO"];
-// Aide à la demande d'examen d'après le motif (ouvre la recherche, ne prescrit rien)
+const SEUIL_ATTENTE_MED = 60;   // min : proposer de relancer le médecin
+const SEUIL_EXAM_LONG = 60;     // min : examen demandé sans résultat
 const EXAMENS_SUGGERES = [
   { re: /thorac|oppression|palpitation|syncope|malaise/i, exam: "ECG", raison: "douleur thoracique / malaise" },
-  { re: /traumat|chute|entorse|fracture|cheville|poignet|genou|épaule|epaule|hanche/i, exam: "Radio", raison: "traumatisme" },
+  { re: /traumat|chute|entorse|fracture|luxation|cheville|poignet|genou|épaule|epaule|hanche|avp/i, exam: "Radio", raison: "traumatisme" },
   { re: /dyspn|essouffl|toux/i, exam: "Thorax", raison: "gêne respiratoire" },
   { re: /abdo|ventre|vomi|naus|diarrh/i, exam: "Biologie", raison: "signes digestifs" },
   { re: /urin|mictionn|cystite|lombaire|colique/i, exam: "Urines", raison: "signes urinaires" },
   { re: /c[ée]phal|avc|d[ée]ficit|paralysie|vertige/i, exam: "Scanner", raison: "signes neurologiques" }
 ];
+const CIRCUITS_SUGGERES = [
+  { re: /enceinte|grossesse|r[èe]gles|menstru|gyn[ée]co|saignement vagin/i, v: "Gynécologie" },
+  { re: /suicid|angoisse|agitation|psy|id[ée]es noires|anxi|d[ée]lire/i, v: "Psychiatrie" },
+  { re: /[œo]il|yeux|ophtal|vision|conjonctiv/i, v: "Ophtalmologie" },
+  { re: /traumat|chute|entorse|fracture|luxation|plaie|cheville|poignet|genou|[ée]paule|hanche|avp|accident/i, v: "Traumatologie" }
+];
 
 const smartBar = document.getElementById("smartBar");
 const smartRail = document.getElementById("smartRail");
+const smartChips = document.getElementById("smartChips");
 const smartCount = document.getElementById("smartCount");
 const smartUndo = document.getElementById("smartUndo");
 const smartToggle = document.getElementById("smartToggle");
-const smartIgnorees = new Set();
-let smartDernier = null;
+let smartIgnorees = new Set();
+let smartHosp = null;
+let smartPatient = null;
 let smartUndoTimer = null;
+try { smartIgnorees = new Set(JSON.parse(sessionStorage.getItem("smartIgn:" + patientId) || "[]")); } catch (e) {}
+function smartSauverIgnorees() {
+  try { sessionStorage.setItem("smartIgn:" + patientId, JSON.stringify([...smartIgnorees])); } catch (e) {}
+}
 
 function smartDate(v) {
   try {
@@ -2197,14 +2219,19 @@ function smartDate(v) {
     return isNaN(d) ? null : d;
   } catch (e) { return null; }
 }
+function smartDuree(min) {
+  min = Math.max(0, Math.round(min));
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
+}
 
-// Navigation vers un module de la fiche (+ focus d'un champ / action après ouverture)
 function smartAller(module, opts = {}) {
   const item = document.querySelector(`.nav-item[data-module="${module}"]`);
   if (item) item.dispatchEvent(new MouseEvent("click", { bubbles: false }));
   setTimeout(() => {
     const cible = opts.focus ? document.getElementById(opts.focus) : null;
     if (cible) {
+      cible.removeAttribute?.("readonly");
       cible.scrollIntoView({ block: "center", behavior: "smooth" });
       cible.focus({ preventScroll: true });
     }
@@ -2212,79 +2239,183 @@ function smartAller(module, opts = {}) {
   }, 160);
 }
 
-// Changement de statut PEC (réutilise la sauvegarde + l'historique existants)
+// Bandeau de retour (avec « Annuler » optionnel)
+function smartMessage(texte, annuler) {
+  clearTimeout(smartUndoTimer);
+  smartUndo.replaceChildren();
+  smartUndo.classList.toggle("info", !annuler);
+  const t = document.createElement("span");
+  t.textContent = texte;
+  smartUndo.appendChild(t);
+  if (annuler) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "smart-undo-btn";
+    btn.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Annuler';
+    btn.addEventListener("click", async () => {
+      clearTimeout(smartUndoTimer);
+      smartUndo.hidden = true;
+      try { await annuler(); } catch (e) { console.error(e); }
+    });
+    smartUndo.appendChild(btn);
+  }
+  smartUndo.hidden = false;
+  smartUndoTimer = setTimeout(() => { smartUndo.hidden = true; }, 12000);
+}
+
 async function smartAppliquerPEC(cible) {
   const avant = pdcInput.value || "";
   if (avant === cible) return;
   pdcInput.value = cible;
   await sauvegarderAdmissionPDC();
-  smartMontrerUndo(avant, cible);
-}
-function smartMontrerUndo(avant, apres) {
-  clearTimeout(smartUndoTimer);
-  smartUndo.replaceChildren();
-  const txt = document.createElement("span");
-  txt.textContent = `Statut PEC : ${avant || "—"} → ${apres}`;
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "smart-undo-btn";
-  btn.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Annuler';
-  btn.addEventListener("click", async () => {
-    clearTimeout(smartUndoTimer);
-    smartUndo.hidden = true;
+  smartMessage(`Statut PEC : ${avant || "—"} → ${cible}`, async () => {
     pdcInput.value = avant;
     await sauvegarderAdmissionPDC();
   });
-  smartUndo.append(txt, btn);
-  smartUndo.hidden = false;
-  smartUndoTimer = setTimeout(() => { smartUndo.hidden = true; }, 12000);
+}
+async function smartAppliquerCircuit(v) {
+  const sel = document.getElementById("circuit");
+  const avant = sel ? sel.value : "";
+  if (sel) sel.value = v;
+  await updateHospitalisationField("circuit", v);
+  smartMessage(`Circuit particulier : ${v}`, async () => {
+    if (sel) sel.value = avant;
+    await updateHospitalisationField("circuit", avant);
+  });
+}
+function smartNotifier(uid, titre, contenu, histo) {
+  if (!uid) return;
+  demanderNotification(uid, titre, contenu);
+  try { ajouterEntreeHistorique(histo, { silencieux: true }); } catch (e) {}
+  smartMessage("Notification envoyée");
 }
 
-function smartCalculer(hosp) {
-  if (hosp.hospitalisationTerminee) return [];
+function smartCalculer(hosp, p) {
+  p = p || {};
+  const T = [];
+  const chips = [];
+  if (hosp.hospitalisationTerminee) return { tuiles: T, chips };
 
   const maintenant = new Date();
-  const pl = (n, s, p) => (n > 1 ? p : s);
-  const pdc = (hosp.pdcStatut || "").trim();
-  const dm = hosp.dossierMedical || {};
+  const pl = (n, s, pp) => (n > 1 ? pp : s);
   const txt = v => (typeof v === "string" ? v.trim() : "");
+  const nonVide = v => { const s = txt(v).toLowerCase(); return !!s && !/^(aucun|aucune|non|rien|ras|nc|n\/a|-)\b/.test(s); };
+  const add = t => T.push(t);
+
+  const pdc = txt(hosp.pdcStatut);
+  const dm = hosp.dossierMedical || {};
   const iaoFait = !!txt(dm.questionnaire);
   const evo = txt(hosp.evolution);
   const medFait = !!(txt(dm.histoire) || txt(dm.auscultation) || evo);
+  const verrou = PEC_VERROUILLES.includes(pdc);
+
+  const nomPatient = [p.prenom, p.nom].filter(Boolean).join(" ") || "Patient";
+  let age = null;
+  try { if (p.dateNaissance) { const a = calculerAge(p.dateNaissance); if (Number.isFinite(a) && a >= 0 && a < 130) age = a; } } catch (e) {}
 
   const exams = hosp.examens || [];
   const exDemandes = exams.length;
   const exFaits = exams.filter(e => e.realise).length;
   const exAttente = exDemandes - exFaits;
+  const exSansCR = exams.filter(e => e.realise && !txt(e.compteRendu));
+  const exLongs = exams.filter(e => !e.realise).map(e => { const d = smartDate(e.dateDemande); return d ? (maintenant - d) / 60000 : null; })
+    .filter(m => m !== null && m >= SEUIL_EXAM_LONG);
 
+  const minutes = x => { const d = smartDate(x.dueAt); return d ? (maintenant - d) / 60000 : null; };
   const actes = hosp.actes || [];
   const actesAttente = actes.filter(a => a.status !== "realise");
   const actesFaits = actes.length - actesAttente.length;
-  const minutes = x => { const d = smartDate(x.dueAt); return d ? (maintenant - d) / 60000 : null; };
   const actesEchus = actesAttente.filter(a => { const m = minutes(a); return m !== null && m >= -10; });
   const actesRetard = actesAttente.filter(a => { const m = minutes(a); return m !== null && m > 10; });
-
+  const actesProches = actesAttente.map(minutes).filter(m => m !== null && m < -10 && m >= -30);
   const meds = hosp.meds || [];
-  const medsRetard = meds.filter(m => m.status !== "pris").filter(m => { const x = minutes(m); return x !== null && x > 10; });
+  const medsAttente = meds.filter(m => m.status !== "pris");
+  const medsRetard = medsAttente.filter(m => { const x = minutes(m); return x !== null && x > 10; });
+  const medsProches = medsAttente.map(minutes).filter(m => m !== null && m < -10 && m >= -30);
 
   const eq = hosp.equipe || {};
+  const idMed = eq.medecinReferent && eq.medecinReferent.id;
+  const idInf = eq.infirmierReferent && eq.infirmierReferent.id;
+  const aMed = !!(eq.medecinReferent && (eq.medecinReferent.id || eq.medecinReferent.nom));
+  const aInf = !!(eq.infirmierReferent && (eq.infirmierReferent.id || eq.infirmierReferent.nom));
   const sortie = hosp.sortie || {};
   const sType = sortie.type || "";
-  const T = [];
-  const add = t => T.push(t);
-  const verrou = PEC_VERROUILLES.includes(pdc);
+  const motif = txt(hosp.motif);
+  const debutIAO = smartDate(hosp.datePremierVuTS);
+  const attenteMed = (iaoFait && !medFait && debutIAO) ? (maintenant - debutIAO) / 60000 : null;
 
-  // ---------- Statut PEC ----------
+  // ---------- Puces de synthèse ----------
+  chips.push({ txt: `PEC : <b>${pdc || "non définie"}</b>`, tone: pdc ? "primary" : "warn" });
+  if (exDemandes) chips.push({ txt: `Examens <b>${exFaits}/${exDemandes}</b>`, tone: exAttente ? "primary" : "ok" });
+  if (actes.length) chips.push({ txt: `Actes <b>${actesFaits}/${actes.length}</b>${actesRetard.length ? ` · ${actesRetard.length} en retard` : ""}`, tone: actesRetard.length ? "late" : "ok" });
+  if (meds.length) chips.push({ txt: `Traitements <b>${meds.length - medsAttente.length}/${meds.length}</b>${medsRetard.length ? ` · ${medsRetard.length} en retard` : ""}`, tone: medsRetard.length ? "late" : "ok" });
+  if (age !== null) chips.push({ txt: `<b>${age}</b> ans`, tone: age < 18 || age >= 75 ? "warn" : "" });
+  if (nonVide(p.allergies)) chips.push({ txt: "Allergie : <b>" + txt(p.allergies).replace(/[<>&]/g, "") + "</b>", tone: "late" });
+  if (attenteMed !== null) chips.push({ txt: `Attente médecin : <b>${smartDuree(attenteMed)}</b>`, tone: attenteMed >= SEUIL_ATTENTE_MED ? "warn" : "" });
+
+  // ---------- Sécurité ----------
+  if (nonVide(p.allergies)) {
+    add({ id: "secu-allergie", sig: txt(p.allergies), tone: "late", kind: "Sécurité", icone: "i-warn",
+      titre: "Allergie connue", sub: `${txt(p.allergies)} · à vérifier avant toute prescription`,
+      cta: "Voir les traitements", run: () => smartAller("medsurgences") });
+  } else if (!txt(p.allergies)) {
+    add({ id: "secu-allergie-vide", sig: "x", tone: "warn", kind: "Sécurité", icone: "i-warn",
+      titre: "Allergies non renseignées", sub: "À demander avant d'administrer un traitement",
+      cta: "Renseigner", run: () => smartAller("patient", { focus: "allergies" }) });
+  }
+  if (nonVide(p.vigilances)) {
+    add({ id: "secu-vigilance", sig: txt(p.vigilances), tone: "warn", kind: "Vigilance", icone: "i-shield",
+      titre: "Point de vigilance", sub: txt(p.vigilances),
+      cta: "Voir l'identité", run: () => smartAller("patient", { focus: "vigilances" }) });
+  }
   if (["Urgences_Vitales", "P0"].includes(hosp.gravite) && pdc !== PEC_CIBLES.dechocage && !medFait) {
     add({ id: "pec-dechocage", sig: pdc, tone: "late", kind: "Statut PEC", icone: "i-siren",
       titre: "Patient grave : déchocage ?",
       sub: `Gravité ${hosp.gravite === "P0" ? "P0" : "urgences vitales"} · statut actuel : ${pdc || "—"}`,
       cta: `Passer en « ${PEC_CIBLES.dechocage} »`, run: () => smartAppliquerPEC(PEC_CIBLES.dechocage) });
   }
+  if (age !== null && age < 18) {
+    add({ id: "reco-mineur", sig: String(age), tone: "warn", kind: "Recommandation", icone: "i-user",
+      titre: `Patient mineur (${age} ans)`, sub: "Joindre le représentant légal, vérifier l'autorisation de soins",
+      cta: "Voir l'identité", run: () => smartAller("patient") });
+  }
+  if (age !== null && age >= 75) {
+    add({ id: "reco-age", sig: String(age), tone: "primary", kind: "Recommandation", icone: "i-person",
+      titre: `Patient de ${age} ans`, sub: "Risque de chute, traitements à jour, contacter les proches ou le médecin traitant",
+      cta: "Voir le dossier", run: () => smartAller("dossier", { focus: "traitements" }) });
+  }
+
+  // ---------- Admission / orientation ----------
+  if (!motif) {
+    add({ id: "adm-motif", sig: "x", tone: "warn", kind: "Admission", icone: "i-alert",
+      titre: "Motif d'entrée manquant", sub: "Indispensable pour orienter le patient",
+      cta: "Renseigner", run: () => smartAller("admission", { focus: "motif" }) });
+  }
+  if (!txt(hosp.moyen)) {
+    add({ id: "adm-moyen", sig: "x", tone: "primary", kind: "Admission", icone: "i-ambulance",
+      titre: "Moyen d'entrée non précisé", sub: "Pompiers, SMUR, personnel, famille…",
+      cta: "Renseigner", run: () => smartAller("admission", { focus: "moyen" }) });
+  }
+  if (!hosp.positionPatient) {
+    add({ id: "adm-position", sig: "x", tone: "primary", kind: "Admission", icone: "i-bed",
+      titre: "Position du patient ?", sub: "Debout, sur chaise ou allongé",
+      cta: "Renseigner", run: () => smartAller("admission") });
+  }
+  if (!txt(hosp.circuit)) {
+    let c = null, raison = "";
+    if (age !== null && age < 18) { c = "Pédiatrie"; raison = `patient de ${age} ans`; }
+    else { const r = motif ? CIRCUITS_SUGGERES.find(x => x.re.test(motif)) : null; if (r) { c = r.v; raison = "d'après le motif"; } }
+    if (c) {
+      add({ id: "circuit-sug", sig: c, tone: "primary", kind: "Circuit", icone: "i-compass",
+        titre: `Circuit « ${c} » ?`, sub: `Suggestion ${raison} · modifiable`,
+        cta: "Appliquer ce circuit", run: () => smartAppliquerCircuit(c) });
+    }
+  }
+
+  // ---------- Statut PEC ----------
   if (exAttente > 0 && !verrou && !PEC_ATTENTE_EXAM.includes(pdc)) {
     add({ id: "pec-exam", sig: pdc + "|" + exAttente, tone: "primary", kind: "Statut PEC", icone: "i-scan",
-      titre: `${exAttente} examen${pl(exAttente, "", "s")} à réaliser`,
-      sub: "Le patient part en examen : mettre à jour le statut",
+      titre: `${exAttente} examen${pl(exAttente, "", "s")} à réaliser`, sub: "Le patient part en examen : mettre à jour le statut",
       cta: `Passer en « ${PEC_CIBLES.examen} »`, run: () => smartAppliquerPEC(PEC_CIBLES.examen) });
   }
   if (exDemandes > 0 && exAttente === 0 && !verrou && pdc !== PEC_CIBLES.medecin) {
@@ -2295,78 +2426,129 @@ function smartCalculer(hosp) {
   }
   if (iaoFait && PEC_DEBUT.includes(pdc) && !medFait && exDemandes === 0) {
     add({ id: "pec-iao", sig: pdc, tone: "primary", kind: "Statut PEC", icone: "i-clipboard",
-      titre: "IAO renseigné",
-      sub: "Recueil initial fait : le patient peut passer en attente médecin",
+      titre: "IAO renseigné", sub: "Recueil initial fait : le patient peut passer en attente médecin",
       cta: `Passer en « ${PEC_CIBLES.medecin} »`, run: () => smartAppliquerPEC(PEC_CIBLES.medecin) });
   }
   if (actesEchus.length > 0 && !verrou && pdc !== PEC_CIBLES.soins) {
     add({ id: "pec-soins", sig: pdc + "|" + actesEchus.length, tone: "primary", kind: "Statut PEC", icone: "i-syringe",
-      titre: `${actesEchus.length} soin${pl(actesEchus.length, "", "s")} à faire`,
-      sub: "Des actes sont à réaliser maintenant",
+      titre: `${actesEchus.length} soin${pl(actesEchus.length, "", "s")} à faire`, sub: "Des actes sont à réaliser maintenant",
       cta: `Passer en « ${PEC_CIBLES.soins} »`, run: () => smartAppliquerPEC(PEC_CIBLES.soins) });
   }
   if (actes.length > 0 && actesAttente.length === 0 && pdc === PEC_CIBLES.soins && exAttente === 0) {
     add({ id: "pec-soins-faits", sig: pdc, tone: "primary", kind: "Statut PEC", icone: "i-check",
-      titre: "Soins terminés",
-      sub: "Tous les actes sont réalisés",
+      titre: "Soins terminés", sub: "Tous les actes sont réalisés",
       cta: `Passer en « ${PEC_CIBLES.medecin} »`, run: () => smartAppliquerPEC(PEC_CIBLES.medecin) });
+  }
+  if (pdc === PEC_CIBLES.examen && exDemandes === 0) {
+    add({ id: "pec-incoherent-exam", sig: pdc, tone: "warn", kind: "Cohérence", icone: "i-flag",
+      titre: "« Attente examen » sans examen", sub: "Aucune demande d'examen sur ce dossier",
+      cta: `Repasser en « ${PEC_CIBLES.medecin} »`, run: () => smartAppliquerPEC(PEC_CIBLES.medecin) });
+  }
+  if (pdc === PEC_CIBLES.soins && actes.length === 0) {
+    add({ id: "pec-incoherent-soins", sig: pdc, tone: "warn", kind: "Cohérence", icone: "i-flag",
+      titre: "« Attente soins » sans acte", sub: "Aucun acte planifié sur ce dossier",
+      cta: "Planifier un acte", run: () => smartAller("actes") });
   }
   if (sType === "Transfert" && pdc !== PEC_CIBLES.transfert) {
     add({ id: "pec-transfert", sig: pdc, tone: "primary", kind: "Statut PEC", icone: "i-transfer",
-      titre: "Transfert prévu",
-      sub: sortie.destinationTransfert ? `Destination : ${sortie.destinationTransfert}` : "Sortie par transfert enregistrée",
+      titre: "Transfert prévu", sub: sortie.destinationTransfert ? `Destination : ${sortie.destinationTransfert}` : "Sortie par transfert enregistrée",
       cta: `Passer en « ${PEC_CIBLES.transfert} »`, run: () => smartAppliquerPEC(PEC_CIBLES.transfert) });
   }
   if (Array.isArray(sortie.options) && sortie.options.includes("Avis specialiste") && pdc !== PEC_CIBLES.avisExterne) {
     add({ id: "pec-avis", sig: pdc, tone: "primary", kind: "Statut PEC", icone: "i-user-check",
-      titre: "Avis spécialiste demandé",
-      sub: "En attente de l'avis avant la décision de sortie",
+      titre: "Avis spécialiste demandé", sub: "En attente de l'avis avant la décision de sortie",
       cta: `Passer en « ${PEC_CIBLES.avisExterne} »`, run: () => smartAppliquerPEC(PEC_CIBLES.avisExterne) });
   }
 
-  // ---------- Alertes de retard ----------
+  // ---------- Retards et relances ----------
   if (actesRetard.length > 0) {
     add({ id: "retard-actes", sig: String(actesRetard.length), tone: "late", kind: "Alerte", icone: "i-alert",
-      titre: `${actesRetard.length} acte${pl(actesRetard.length, "", "s")} en retard`,
-      sub: "Plus de 10 minutes après l'heure prévue",
+      titre: `${actesRetard.length} acte${pl(actesRetard.length, "", "s")} en retard`, sub: "Plus de 10 minutes après l'heure prévue",
       cta: "Ouvrir les actes", run: () => smartAller("actes") });
+    if (idInf) {
+      add({ id: "relance-inf", sig: String(actesRetard.length), tone: "late", kind: "Relance", icone: "i-heart-pulse",
+        titre: "Alerter l'infirmier référent", sub: `${actesRetard.length} acte${pl(actesRetard.length, "", "s")} en retard`,
+        cta: "Envoyer la notification", run: () => smartNotifier(idInf, "⏱ Acte en retard",
+          `Patient : ${nomPatient}\n${actesRetard.length} acte(s) en retard`, "Relance de l'infirmier référent (acte en retard) — action rapide") });
+    }
   }
   if (medsRetard.length > 0) {
     add({ id: "retard-meds", sig: String(medsRetard.length), tone: "late", kind: "Alerte", icone: "i-pill",
-      titre: `${medsRetard.length} traitement${pl(medsRetard.length, "", "s")} en retard`,
-      sub: "Administration non validée dans les temps",
+      titre: `${medsRetard.length} traitement${pl(medsRetard.length, "", "s")} en retard`, sub: "Administration non validée dans les temps",
+      cta: "Ouvrir les traitements", run: () => smartAller("medsurgences") });
+  }
+  if (attenteMed !== null && attenteMed >= SEUIL_ATTENTE_MED) {
+    add({ id: "attente-med", sig: String(Math.floor(attenteMed / 30)), tone: attenteMed >= 120 ? "late" : "warn", kind: "Relance", icone: "i-clock",
+      titre: `En attente médecin depuis ${smartDuree(attenteMed)}`, sub: idMed ? "Prévenir le médecin référent" : "Aucun médecin référent à prévenir : en affecter un",
+      cta: idMed ? "Relancer le médecin" : "Affecter un médecin",
+      run: () => idMed ? smartNotifier(idMed, "⏱ Patient en attente",
+        `Patient : ${nomPatient}\nEn attente médecin depuis ${smartDuree(attenteMed)}`, "Relance du médecin référent (attente prolongée) — action rapide")
+        : smartAller("equipe", { focus: "medecinReferent" }) });
+  }
+  if (exLongs.length > 0) {
+    add({ id: "exam-long", sig: String(Math.floor(Math.max(...exLongs) / 30)), tone: "warn", kind: "Examens", icone: "i-clock",
+      titre: `Examen en attente depuis ${smartDuree(Math.max(...exLongs))}`, sub: "Aucun résultat saisi : relancer le service concerné",
+      cta: "Ouvrir les examens", run: () => smartAller("examens") });
+  }
+  if (exDemandes > 0 && exAttente === 0 && idMed) {
+    add({ id: "notif-resultats", sig: String(exFaits), tone: "primary", kind: "Relance", icone: "i-mail",
+      titre: "Prévenir : résultats disponibles", sub: "Notifier le médecin référent que les examens sont prêts",
+      cta: "Envoyer la notification", run: () => smartNotifier(idMed, "🧪 Résultats disponibles",
+        `Patient : ${nomPatient}\n${exFaits} examen(s) réalisé(s)`, "Notification des résultats au médecin référent — action rapide") });
+  }
+  if (actesProches.length > 0) {
+    add({ id: "proche-actes", sig: String(actesProches.length), tone: "ok", kind: "À venir", icone: "i-syringe",
+      titre: `Prochain acte dans ${Math.round(-Math.max(...actesProches))} min`, sub: "À préparer",
+      cta: "Ouvrir les actes", run: () => smartAller("actes") });
+  }
+  if (medsProches.length > 0) {
+    add({ id: "proche-meds", sig: String(medsProches.length), tone: "ok", kind: "À venir", icone: "i-pill",
+      titre: `Prochain traitement dans ${Math.round(-Math.max(...medsProches))} min`, sub: "À préparer",
       cta: "Ouvrir les traitements", run: () => smartAller("medsurgences") });
   }
 
   // ---------- Équipe ----------
-  if (!(eq.medecinReferent && (eq.medecinReferent.id || eq.medecinReferent.nom))) {
+  if (!aMed) {
     add({ id: "equipe-med", sig: "x", tone: "warn", kind: "Équipe", icone: "i-stethoscope",
       titre: "Aucun médecin référent", sub: "Affecter un médecin senior à ce patient",
       cta: "Affecter", run: () => smartAller("equipe", { focus: "medecinReferent" }) });
   }
-  if (!(eq.infirmierReferent && (eq.infirmierReferent.id || eq.infirmierReferent.nom))) {
+  if (!aInf) {
     add({ id: "equipe-inf", sig: "x", tone: "primary", kind: "Équipe", icone: "i-heart-pulse",
       titre: "Aucun infirmier référent", sub: "Affecter un infirmier à ce patient",
       cta: "Affecter", run: () => smartAller("equipe", { focus: "infirmierReferent" }) });
   }
 
   // ---------- Dossier médical ----------
+  if (!iaoFait) {
+    add({ id: "dossier-iao", sig: "x", tone: "warn", kind: "Dossier", icone: "i-clipboard",
+      titre: "IAO à renseigner", sub: "Recueil initial non rempli",
+      cta: "Renseigner", run: () => smartAller("dossier", { focus: "questionnaire" }) });
+  }
   if (iaoFait && (!txt(dm.antecedents) || !txt(dm.traitements))) {
     const manque = [!txt(dm.antecedents) && "antécédents", !txt(dm.traitements) && "traitements"].filter(Boolean).join(" et ");
     add({ id: "dossier-incomplet", sig: manque, tone: "warn", kind: "Dossier", icone: "i-file-text",
       titre: "Dossier à compléter", sub: `Non renseigné : ${manque}`,
       cta: "Compléter", run: () => smartAller("dossier", { focus: !txt(dm.antecedents) ? "antecedents" : "traitements" }) });
   }
+  if (exFaits > 0 && !txt(dm.auscultation)) {
+    add({ id: "dossier-examen-clin", sig: "x", tone: "warn", kind: "Dossier", icone: "i-stethoscope",
+      titre: "Examen clinique non noté", sub: "Des examens sont faits mais l'auscultation est vide",
+      cta: "Renseigner", run: () => smartAller("dossier", { focus: "auscultation" }) });
+  }
   if (!evo && (exFaits > 0 || actesFaits > 0 || medFait)) {
     add({ id: "evolution-vide", sig: "x", tone: "warn", kind: "Évolution", icone: "i-pen",
       titre: "Évolution non renseignée", sub: "Des éléments ont été réalisés sans note d'évolution",
       cta: "Écrire l'évolution", run: () => smartAller("dossier", { focus: "evolutionTexte" }) });
   }
-  if (exDemandes === 0) {
-    const motif = txt(hosp.motif);
-    const sug = motif ? EXAMENS_SUGGERES.find(r => r.re.test(motif)) : null;
-    if (sug) {
-      add({ id: "exam-suggere", sig: sug.exam, tone: "primary", kind: "Suggestion", icone: "i-scan",
+  if (exSansCR.length > 0) {
+    add({ id: "exam-sans-cr", sig: String(exSansCR.length), tone: "warn", kind: "Examens", icone: "i-file-text",
+      titre: `${exSansCR.length} compte-rendu manquant${pl(exSansCR.length, "", "s")}`, sub: "Examen réalisé sans compte-rendu saisi",
+      cta: "Ouvrir les examens", run: () => smartAller("examens") });
+  }
+  if (exDemandes === 0 && motif) {
+    EXAMENS_SUGGERES.filter(r => r.re.test(motif)).slice(0, 2).forEach(sug => {
+      add({ id: "exam-sug-" + sug.exam, sig: sug.exam, tone: "primary", kind: "Suggestion", icone: "i-scan",
         titre: `Examen possible : ${sug.exam}`, sub: `D'après le motif (${sug.raison}) · à valider par le médecin`,
         cta: "Préparer la demande",
         run: () => smartAller("examens", { apres: () => {
@@ -2376,7 +2558,7 @@ function smartCalculer(hosp) {
             if (s) { s.value = sug.exam; s.dispatchEvent(new Event("input", { bubbles: true })); s.focus(); }
           }, 120);
         } }) });
-    }
+    });
   }
   if (exFaits > 0 && medFait) {
     add({ id: "exam-resultats", sig: String(exFaits), tone: "ok", kind: "Examens", icone: "i-eye",
@@ -2394,6 +2576,21 @@ function smartCalculer(hosp) {
       titre: "Prêt pour la sortie ?", sub: "Examens terminés, aucun retard, évolution renseignée",
       cta: "Préparer la sortie", run: () => smartAller("sortie") });
   }
+  if (sType === "Transfert" && !txt(sortie.destinationTransfert)) {
+    add({ id: "sortie-dest", sig: "x", tone: "warn", kind: "Sortie", icone: "i-transfer",
+      titre: "Destination du transfert ?", sub: "Non précisée dans la sortie",
+      cta: "Préciser", run: () => smartAller("sortie", { focus: "champDestinationTransfert" }) });
+  }
+  if (sType === "Hospitalisation" && !txt(sortie.serviceHospitalisation)) {
+    add({ id: "sortie-service", sig: "x", tone: "warn", kind: "Sortie", icone: "i-building",
+      titre: "Service d'hospitalisation ?", sub: "Non précisé dans la sortie",
+      cta: "Préciser", run: () => smartAller("sortie", { focus: "champServiceHospitalisation" }) });
+  }
+  if (sType === "Retour à domicile" && !txt(sortie.traitementSortie)) {
+    add({ id: "sortie-ttt", sig: "x", tone: "primary", kind: "Sortie", icone: "i-pill",
+      titre: "Traitement de sortie vide", sub: "Renseigner ou confirmer l'absence de traitement",
+      cta: "Renseigner", run: () => smartAller("sortie", { focus: "champTraitementSortie" }) });
+  }
   if (sType) {
     add({ id: "sortie-terminer", sig: sType, tone: "warn", kind: "Sortie", icone: "i-lock",
       titre: "Terminer l'hospitalisation", sub: `Sortie « ${sType === "autre" ? "autre" : sType} » enregistrée, hospitalisation encore ouverte`,
@@ -2406,6 +2603,9 @@ function smartCalculer(hosp) {
     add({ id: "docs-conseils", sig: "x", tone: "primary", kind: "Documents", icone: "i-folder",
       titre: "Fiche conseils", sub: "Remettre les consignes au patient",
       cta: "Ouvrir les fiches", run: () => smartAller("documents", { apres: () => window.openDocsTab?.("tab-fiches", "fichesconseilf.html") }) });
+    add({ id: "docs-certif", sig: "x", tone: "ok", kind: "Documents", icone: "i-file-text",
+      titre: "Certificat médical ?", sub: "Arrêt de travail, certificat de présence…",
+      cta: "Ouvrir les certificats", run: () => smartAller("documents", { apres: () => window.openDocsTab?.("tab-cert", "Certificatmedicalf.html") }) });
   }
 
   // ---------- Toujours utile ----------
@@ -2416,18 +2616,39 @@ function smartCalculer(hosp) {
   }
 
   const rang = { late: 0, warn: 1, primary: 2, ok: 3 };
-  return T.sort((a, b) => rang[a.tone] - rang[b.tone]);
+  T.sort((a, b) => rang[a.tone] - rang[b.tone]);
+  return { tuiles: T, chips };
 }
 
 function smartRendre() {
-  if (!smartDernier) return;
-  const hosp = smartDernier.hosp;
-  if (hosp.hospitalisationTerminee) { smartBar.hidden = true; return; }
+  if (!smartHosp) return;
+  if (smartHosp.hospitalisationTerminee) { smartBar.hidden = true; return; }
+  smartBar.hidden = false;
 
-  const tuiles = smartCalculer(hosp).filter(t => !smartIgnorees.has(t.id + "|" + t.sig)).slice(0, 12);
+  let res;
+  try { res = smartCalculer(smartHosp, smartPatient); }
+  catch (err) {
+    console.error("Actions rapides :", err);
+    smartRail.replaceChildren();
+    const e = document.createElement("div");
+    e.className = "s-empty";
+    e.textContent = "Impossible de calculer les suggestions (voir la console).";
+    smartRail.appendChild(e);
+    return;
+  }
+
+  const tuiles = res.tuiles.filter(t => !smartIgnorees.has(t.id + "|" + t.sig)).slice(0, 16);
   smartCount.textContent = tuiles.length;
-  smartRail.replaceChildren();
 
+  smartChips.replaceChildren();
+  res.chips.forEach(c => {
+    const s = document.createElement("span");
+    s.className = "schip" + (c.tone ? " c-" + c.tone : "");
+    s.innerHTML = c.txt;
+    smartChips.appendChild(s);
+  });
+
+  smartRail.replaceChildren();
   if (!tuiles.length) {
     const vide = document.createElement("div");
     vide.className = "s-empty";
@@ -2458,6 +2679,7 @@ function smartRendre() {
     x.addEventListener("click", e => {
       e.stopPropagation();
       smartIgnorees.add(t.id + "|" + t.sig);
+      smartSauverIgnorees();
       smartRendre();
     });
     el.appendChild(x);
@@ -2466,7 +2688,7 @@ function smartRendre() {
       if (el.classList.contains("busy")) return;
       el.classList.add("busy");
       try { await t.run(); }
-      catch (err) { console.error("Action rapide :", err); }
+      catch (err) { console.error("Action rapide :", err); smartMessage("Action impossible, réessayez."); }
       finally { setTimeout(() => el.classList.remove("busy"), 700); }
     };
     el.addEventListener("click", lancer);
@@ -2476,11 +2698,8 @@ function smartRendre() {
     });
     smartRail.appendChild(el);
   });
-
-  smartBar.hidden = false;
 }
 
-// Réduire / déployer (mémorisé sur l'appareil)
 (function () {
   const appliquer = reduit => {
     smartBar.classList.toggle("collapsed", reduit);
@@ -2496,12 +2715,50 @@ function smartRendre() {
   });
 })();
 
-// Point d'entrée appelé par l'écoute temps réel de l'hospitalisation
 window.majActionsRapides = (hosp, patientData) => {
-  smartDernier = { hosp, patient: patientData };
+  smartHosp = hosp;
+  if (patientData) smartPatient = patientData;
   smartRendre();
 };
-// Les retards évoluent avec l'heure : on recalcule chaque minute
+
+// --- Écoute temps réel propre aux actions rapides (patient + hospitalisation active) ---
+let smartUnsubHosp = null;
+let smartHospId = null;
+function smartMessageVide(texte) {
+  smartCount.textContent = "0";
+  smartChips.replaceChildren();
+  smartRail.replaceChildren();
+  const e = document.createElement("div");
+  e.className = "s-empty";
+  e.textContent = texte;
+  smartRail.appendChild(e);
+}
+function smartDemarrer() {
+  if (!patientId) { smartMessageVide("Aucun patient sélectionné."); return; }
+  onSnapshot(doc(db, "patients", patientId), snap => {
+    if (!snap.exists()) { smartMessageVide("Patient introuvable."); return; }
+    smartPatient = snap.data();
+    const hid = smartPatient.hospitalisationActiveId ||
+      (Array.isArray(smartPatient.hospitalisations) && smartPatient.hospitalisations.length ? smartPatient.hospitalisations[smartPatient.hospitalisations.length - 1] : "");
+    if (!hid) { smartHosp = null; smartMessageVide("Aucune hospitalisation active pour ce patient."); return; }
+    if (hid !== smartHospId) {
+      if (smartUnsubHosp) smartUnsubHosp();
+      smartHospId = hid;
+      smartUnsubHosp = onSnapshot(doc(db, "hospitalisations", hid), hs => {
+        if (!hs.exists()) { smartHosp = null; smartMessageVide("Hospitalisation introuvable."); return; }
+        smartHosp = hs.data();
+        smartRendre();
+      }, err => { console.error("Actions rapides (hospitalisation) :", err); smartMessageVide("Suggestions indisponibles (accès refusé ou réseau)."); });
+    } else {
+      smartRendre();
+    }
+  }, err => { console.error("Actions rapides (patient) :", err); smartMessageVide("Suggestions indisponibles (accès refusé ou réseau)."); });
+}
+let smartLance = false;
+onAuthStateChanged(auth, user => {
+  if (user && !smartLance) { smartLance = true; smartDemarrer(); }
+});
+// Les retards évoluent avec l'heure : recalcul chaque minute
 setInterval(smartRendre, 60000);
 
 function ajouterBoutonEffacer(idChamp) {
