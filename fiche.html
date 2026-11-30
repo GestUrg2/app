@@ -969,6 +969,40 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
   .smart-sub{display:none}
   .stile{flex-basis:min(78vw,262px)}
 }
+
+/* ---------- Détection de documents depuis « Traitement de sortie » ---------- */
+.sortie-doc-wrap{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media (min-width:1000px){.sortie-doc-wrap{grid-template-columns:minmax(0,1fr) minmax(340px,430px)}}
+.sdoc{border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow-sm);overflow:hidden}
+.sdoc-head{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--field);border-bottom:1px solid var(--line);font-weight:700;font-size:14px;color:var(--ink)}
+.sdoc-head small{margin-left:auto;font-weight:600;color:var(--muted)}
+.sdoc-list{display:flex;flex-direction:column}
+.sdoc-row{padding:10px 14px;border-bottom:1px solid var(--line-soft);display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;align-items:start;font-size:14px}
+.sdoc-row:last-child{border-bottom:0}
+.sdoc-row .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;margin-top:1px}
+.sdoc-row.ok .ic{background:var(--ok)} .sdoc-row.fix .ic{background:var(--primary)} .sdoc-row.warn .ic{background:#c58a00}
+.sdoc-row.bad .ic{background:var(--late)} .sdoc-row.note .ic{background:var(--plan)} .sdoc-row.wait .ic{background:#9aa8b6}
+.sdoc-row.ign{opacity:.5}.sdoc-row.ign .sdoc-nom{text-decoration:line-through}
+.sdoc-nom{font-weight:700;word-break:break-word}
+.sdoc-det{grid-column:2/3;color:var(--muted);font-size:13px}
+.sdoc-det b{color:var(--ink);font-weight:600}
+.sdoc-msg{grid-column:2/4;font-size:13px;padding:6px 9px;border-radius:9px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+.sdoc-msg.bad{background:var(--late-soft);color:var(--late);border-color:#f3c3c5}
+.sdoc-msg.info{background:var(--primary-soft);color:var(--primary-d);border-color:#b5d6ea}
+.sdoc-sel{grid-column:2/4;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px}
+.sdoc-mini{appearance:none;border:1px solid var(--line);background:#fff;color:var(--primary);font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:4px 9px;cursor:pointer}
+.sdoc-mini:hover{background:var(--primary-soft)}
+.sdoc-x{appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
+.sdoc-x:hover{background:var(--late-soft);color:var(--late)}
+.sdoc-sugg{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px}
+.sdoc-foot{padding:12px 14px;border-top:1px solid var(--line);background:var(--field);display:flex;flex-direction:column;gap:8px}
+.sdoc-foot .row{display:flex;flex-wrap:wrap;gap:8px}
+.sdoc-btn{appearance:none;border:1px solid var(--line);background:#fff;color:var(--primary-d);font:inherit;font-weight:700;font-size:14px;border-radius:10px;padding:9px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.sdoc-btn:hover{background:var(--primary-soft);border-color:#b5d6ea}
+.sdoc-btn.main{background:var(--primary);border-color:var(--primary);color:#fff}
+.sdoc-btn.main:hover{background:var(--primary-d)}
+.sdoc-btn[disabled]{opacity:.45;cursor:not-allowed}
+.sdoc-hint{font-size:12px;color:var(--muted)}
 </style>
 </head>
 
@@ -1489,7 +1523,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
 
     <div class="card-sec">
       <div class="card-title"><svg class="i" aria-hidden="true"><use href="#i-pill"/></svg> Traitement de sortie</div>
-      <textarea id="champTraitementSortie" rows="3"></textarea>
+      <div class="sortie-doc-wrap">
+        <textarea id="champTraitementSortie" rows="6" placeholder="Ex : doliprane 1000 1 cp x3/j pendant 5 jours, amoxicilline 1 g matin et soir 7 jours, arrêt de travail 3 jours"></textarea>
+        <aside id="sortieDocPanel" class="sdoc" hidden aria-live="polite" aria-label="Documents détectés"></aside>
+      </div>
     </div>
 
     <div class="card-sec">
@@ -3118,6 +3155,747 @@ onAuthStateChanged(auth, user => {
 });
 // Les retards évoluent avec l'heure : recalcul chaque minute
 setInterval(smartRendre, 60000);
+
+
+// ============================================================
+// 💊 DÉTECTION DE DOCUMENTS DANS « TRAITEMENT DE SORTIE »
+// Compare le texte à la liste des médicaments (fautes de frappe
+// tolérées), signale ce qui n'est pas trouvé, propose de créer
+// l'ordonnance pré-remplie (et d'ouvrir les autres documents).
+// Rien n'est inventé : posologie / durée / quantité uniquement
+// si elles sont écrites ; tout le reste reste à confirmer.
+// ============================================================
+/* ===================================================================
+   DETECTION D'ORDONNANCE — moteur autonome
+   - compare le texte à la liste des médicaments (tolérance aux fautes)
+   - n'invente rien : posologie / durée / quantité uniquement si écrites
+   - signale : corrigé, à choisir, non trouvé, non interprété
+   =================================================================== */
+const DetectOrdo = (function () {
+  "use strict";
+
+  /* ---------- normalisation (conserve la longueur, 1 caractère -> 1 caractère) ---------- */
+  function normLen(s) {
+    s = String(s == null ? "" : s);
+    let out = "";
+    for (let i = 0; i < s.length; i++) {
+      let c = s[i].toLowerCase();
+      if (c === "œ") c = "o";
+      else if (c === "æ") c = "a";
+      else if (c === "’" || c === "‘" || c === "´" || c === "`") c = "'";
+      else if (c === "µ") c = "u";
+      else { const d = c.normalize("NFD"); c = d.length ? d[0] : " "; }
+      if (!/[a-z0-9'%\/.,+\-]/.test(c)) c = " ";
+      out += c;
+    }
+    return out;
+  }
+  const mots = s => s.split(/\s+/).filter(Boolean);
+  const STOP = new Set(["de", "du", "des", "d", "la", "le", "les", "l", "un", "une", "au", "aux", "en", "et", "ou", "avec",
+    "pour", "par", "prendre", "prise", "ordonnance", "ordo", "prescription", "prescrire", "traitement", "tt", "ttt",
+    "sous", "mettre", "puis", "ensuite", "a", "sur", "pendant", "pdt", "x", "fois", "jour", "jours", "j", "dans", "ce", "ces", "son", "sa", "ses"]);
+  function cleSimple(s) {              // pour les noms (index et saisie)
+    return mots(normLen(s).replace(/'/g, " ").replace(/[^a-z0-9 ]/g, " ")).filter(t => !STOP.has(t)).join(" ");
+  }
+
+  /* ---------- distance de saisie (Damerau, coûts adaptés au clavier AZERTY) ---------- */
+  const POS = {};
+  ["azertyuiop", "qsdfghjklm", "wxcvbn"].forEach((row, r) => {
+    [...row].forEach((ch, c) => { POS[ch] = { x: c + [0, 0.25, 0.75][r], y: r }; });
+  });
+  const voisines = (a, b) => { const p = POS[a], q = POS[b]; return !!(p && q && a !== b && Math.abs(p.y - q.y) <= 1 && Math.abs(p.x - q.x) <= 1.01); };
+  const PHON = new Set(["ck", "kc", "cs", "sc", "sz", "zs", "iy", "yi"]);
+  const coutSub = (a, b) => a === b ? 0 : voisines(a, b) ? 0.6 : PHON.has(a + b) ? 0.5 : 1;
+  const coutIns = (s, k) => (s[k] === s[k - 1] || s[k] === s[k + 1]) ? 0.5 : 1; // lettre doublée oubliée / en trop
+
+  function dist(a, b, max) {
+    const la = a.length, lb = b.length;
+    if (a === b) return 0;
+    if (0.5 * Math.abs(la - lb) > max) return Infinity;
+    let p2 = null, p1 = new Array(lb + 1), cur = new Array(lb + 1);
+    p1[0] = 0;
+    for (let j = 1; j <= lb; j++) p1[j] = p1[j - 1] + coutIns(b, j - 1);
+    for (let i = 1; i <= la; i++) {
+      cur[0] = p1[0] + coutIns(a, i - 1);
+      let min = cur[0];
+      for (let j = 1; j <= lb; j++) {
+        let v = Math.min(
+          p1[j - 1] + coutSub(a[i - 1], b[j - 1]),
+          p1[j] + coutIns(a, i - 1),
+          cur[j - 1] + coutIns(b, j - 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 0.6);
+        cur[j] = v;
+        if (v < min) min = v;
+      }
+      if (min > max) return Infinity;
+      p2 = p1; p1 = cur; cur = new Array(lb + 1);
+    }
+    return p1[lb];
+  }
+  function sac(s) { const a = new Uint8Array(27); for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i) - 97; a[c >= 0 && c < 26 ? c : 26]++; } return a; }
+  function ecartSac(a, b) { let d = 0; for (let i = 0; i < 27; i++) d += Math.abs(a[i] - b[i]); return d; }
+  function phon(s) {
+    return s.replace(/ph/g, "f").replace(/th/g, "t").replace(/ck/g, "k").replace(/qu/g, "k")
+      .replace(/c(?=[eiy])/g, "s").replace(/c(?![h])/g, "k").replace(/y/g, "i").replace(/h/g, "")
+      .replace(/(.)\1+/g, "$1").replace(/e$/, "");
+  }
+  const tolerance = L => L <= 3 ? 0 : L <= 6 ? 1.0 : L <= 9 ? 1.6 : L <= 13 ? 2.1 : 2.6;
+  function distPhon(a, ap, b, bp, max) {
+    const d1 = dist(a, b, max);
+    const d2 = dist(ap, bp, max - 0.3) + 0.3;
+    return Math.min(d1, d2);
+  }
+
+  /* ---------- index de la liste des médicaments ---------- */
+  const FORMES = [
+    ["cp", /\b(comprime|cp|comp)\b|comprimes/], ["gel", /gelule/], ["sachet", /sachet/], ["suppo", /suppositoire/],
+    ["buv", /(solution|suspension|sirop|gouttes).*buvable|sirop|buvable/], ["inj", /injectable|ampoule|seringue|stylo/],
+    ["creme", /creme|pommade|gel\b/], ["collyre", /collyre/], ["patch", /patch|dispositif transdermique/]
+  ];
+  const UNITE_RE = /(\d+(?:[.,]\d+)?)\s*(mg|mcg|ug|g|ml|ui|%)(?![a-z])/g;
+  function nombresForce(txt) {      // txt normalisé -> {set de nombres, textes}
+    const nums = new Set(); let m; UNITE_RE.lastIndex = 0;
+    while ((m = UNITE_RE.exec(txt))) {
+      const v = parseFloat(m[1].replace(",", "."));
+      nums.add(v);
+      if (m[2] === "g") nums.add(v * 1000);
+      if (m[2] === "mcg" || m[2] === "ug") nums.add(v / 1000);
+    }
+    return nums;
+  }
+  function construireIndex(liste) {
+    const entrees = [], parNom = new Map();
+    (Array.isArray(liste) ? liste : []).forEach(item => {
+      const raw = typeof item === "string" ? item : (item && (item.nom || item.name || item.denomination || item.libelle)) || "";
+      if (!raw || typeof raw !== "string") return;
+      const n = normLen(raw);
+      // nom = partie avant la première virgule ou le premier nombre isolé
+      let cut = n.search(/,|(?:^|\s)\d/);
+      let nomBrut = cut > 0 ? n.slice(0, cut) : n;
+      const nom = cleSimple(nomBrut) || cleSimple(n);
+      if (!nom) return;
+      const nums = nombresForce(n);
+      mots(n.slice(cut > 0 ? cut : n.length)).forEach(t => { if (/^\d+([.,]\d+)?$/.test(t)) nums.add(parseFloat(t.replace(",", "."))); });
+      let forme = ""; for (const [k, re] of FORMES) if (re.test(n)) { forme = k; break; }
+      const aff = (cut > 0 ? raw.slice(0, cut) : raw).trim();
+      const e = { raw: raw.trim(), nom, nums, forme, aff };
+      entrees.push(e);
+      if (!parNom.has(nom)) parNom.set(nom, []);
+      parNom.get(nom).push(e);
+    });
+    const noms = [...parNom.keys()].map(k => ({ k, p: phon(k), t: k.split(" "), sac: sac(k), aff: parNom.get(k)[0].aff }));
+    return { entrees, parNom, noms, taille: entrees.length };
+  }
+
+  /* ---------- recherche d'un nom de médicament ---------- */
+  function chercherNom(phrase, index) {
+    if (!index.memo) index.memo = new Map();
+    if (index.memo.has(phrase)) return index.memo.get(phrase);
+    const L = phrase.replace(/ /g, "").length;
+    const tol = tolerance(L);
+    const pp = phon(phrase), pt = phrase.split(" "), sp = sac(phrase);
+    const exact = [], debut = [], flou = [], large = [];
+    const passe = (large_) => {
+      const max = tol + (large_ ? 1 : 0);
+      for (const n of index.noms) {
+        if (n.k === phrase) continue;
+        if (n.k.startsWith(phrase + " ") || (L >= 4 && n.k.startsWith(phrase))) continue;
+        // filtres rapides : longueur et lettres communes
+        const ecartLong = Math.abs(n.k.length - phrase.length);
+        const multi = n.t.length > pt.length;
+        if (!multi && 0.5 * ecartLong > max) continue;
+        if (!multi && ecartSac(sp, n.sac) * 0.25 > max) continue;
+        let d = Infinity;
+        if (!multi || 0.5 * ecartLong <= max) d = distPhon(phrase, pp, n.k, n.p, max);
+        if (multi) {
+          const sub = n.t.slice(0, pt.length).join(" ");
+          d = Math.min(d, distPhon(phrase, pp, sub, phon(sub), max));
+        }
+        if (d <= tol) flou.push({ n, d }); else if (large_ && d <= max) large.push({ n, d });
+      }
+    };
+    for (const n of index.noms) {
+      if (n.k === phrase) exact.push({ n, d: 0 });
+      else if (n.k.startsWith(phrase + " ")) debut.push({ n, d: 0, plein: true, diff: n.k.length - phrase.length });
+      else if (L >= 4 && n.k.startsWith(phrase)) debut.push({ n, d: 0.2, plein: false, diff: n.k.length - phrase.length });
+    }
+    if (!exact.length) {
+      passe(false);
+      if (!flou.length && !debut.length) passe(true);
+    }
+    const tri = (a, b) => a.d - b.d || a.n.k.length - b.n.k.length;
+    const res = { exact, debut: debut.sort(tri), flou: flou.sort(tri), large: large.sort(tri), tol };
+    if (index.memo.size > 300) index.memo.clear();
+    index.memo.set(phrase, res);
+    return res;
+  }
+
+  /* ---------- extraction posologie / durée / quantité / remarques ---------- */
+  const DU = "(?:cp|cps|comp|comprimes?|gelules?|sachets?|ampoules?|amp|cuilleres?\\s+a\\s+(?:soupe|cafe)|cuilleres?|cac|gouttes?|gttes?|pschitts?|bouffees?|inhalations?|applications?|suppositoires?|suppos?|mesures?|doses?|patchs?|ovules?|capsules?|dragees?|pastilles?|unites?|stylos?|lyophilisats?|injections?)";
+  const UNITES = [
+    [/^(cp|cps|comp|comprimes?)$/, "cp", "cp"], [/^gelules?$/, "gélule", "gélules"], [/^sachets?$/, "sachet", "sachets"],
+    [/^(ampoules?|amp)$/, "ampoule", "ampoules"], [/^cuilleres?\s+a\s+soupe$/, "c. à soupe", "c. à soupe"],
+    [/^(cuilleres?\s+a\s+cafe|cac)$/, "c. à café", "c. à café"], [/^cuilleres?$/, "cuillère", "cuillères"],
+    [/^(gouttes?|gttes?)$/, "goutte", "gouttes"], [/^pschitts?$/, "pulvérisation", "pulvérisations"],
+    [/^bouffees?$/, "bouffée", "bouffées"], [/^inhalations?$/, "inhalation", "inhalations"],
+    [/^applications?$/, "application", "applications"], [/^(suppositoires?|suppos?)$/, "suppositoire", "suppositoires"],
+    [/^mesures?$/, "mesure", "mesures"], [/^doses?$/, "dose", "doses"], [/^patchs?$/, "patch", "patchs"],
+    [/^ovules?$/, "ovule", "ovules"], [/^capsules?$/, "capsule", "capsules"], [/^dragees?$/, "dragée", "dragées"],
+    [/^pastilles?$/, "pastille", "pastilles"], [/^unites?$/, "unité", "unités"], [/^stylos?$/, "stylo", "stylos"],
+    [/^lyophilisats?$/, "lyophilisat", "lyophilisats"], [/^injections?$/, "injection", "injections"]
+  ];
+  const FORME_UNITE = { cp: "cp", gélule: "gel", sachet: "sachet", suppositoire: "suppo", ampoule: "inj", stylo: "inj", injection: "inj", patch: "patch", goutte: "buv" };
+  function uniteCanon(raw, pluriel) {
+    const r = raw.replace(/\s+/g, " ");
+    for (const [re, s, p] of UNITES) if (re.test(r)) return pluriel ? p : s;
+    return raw;
+  }
+  const fmtNb = s => s.replace(".", ",");
+
+  function extraire(seg) {
+    let n = normLen(seg);
+    const out = { dose: "", freq: "", cond: "", duree: "", quantite: "", remarques: [], formeUnite: "", forces: [], avert: [], nbFreq: 0 };
+    const prendre = (re, cb) => {
+      let m, g = 0;
+      while ((m = re.exec(n)) && g++ < 12) {
+        cb(m);
+        n = n.slice(0, m.index) + " ".repeat(m[0].length) + n.slice(m.index + m[0].length);
+      }
+    };
+    const pad = (s, len) => s + " ".repeat(Math.max(0, len - s.length));
+    // mots-nombres (longueur conservée)
+    n = n.replace(/(?<![a-z0-9])(?:un|une|1)\s+demie?(?![a-z])/g, m => pad("1/2", m.length))
+         .replace(/(?<![a-z0-9])(\d+)\s+et\s+demie?(?![a-z])/g, (m, a) => pad(a + ",5", m.length))
+         .replace(/(?<![a-z])demie?(?![a-z])/g, m => pad("1/2", m.length))
+         .replace(/(?<![a-z])(une|un)(?![a-z])/g, m => pad("1", m.length))
+         .replace(/(?<![a-z])deux(?![a-z])/g, m => pad("2", m.length))
+         .replace(/(?<![a-z])trois(?![a-z])/g, m => pad("3", m.length))
+         .replace(/(?<![a-z])quatre(?![a-z])/g, m => pad("4", m.length));
+
+    // --- conditions « si besoin » ---
+    prendre(/(?<![a-z])(?:si|en cas de|au)\s+(besoin|douleurs?|fievre|nausees?|vomissements?|toux|insomnies?|crises?|constipation|diarrhee|demangeaisons?|migraines?)(?![a-z])/, m => {
+      const k = m[1].replace(/s$/, "").replace("nausee", "nausées").replace("fievre", "fièvre").replace("diarrhee", "diarrhée")
+        .replace("demangeaison", "démangeaisons").replace("vomissement", "vomissements");
+      if (!out.cond) out.cond = "si " + (k === "besoin" ? "besoin" : k);
+    });
+    // --- fréquences ---
+    prendre(/(?<![a-z0-9])tous\s+les\s+(\d+)\s+(jours?|j)(?![a-z])/, m => { out.freq = "tous les " + m[1] + " jours"; });
+    prendre(/(?<![a-z0-9])toutes?\s+les\s+(\d+)\s*(?:h|heures?)(?![a-z])/, m => { out.freq = "toutes les " + m[1] + " heures"; });
+    prendre(/(?<![a-z0-9])(\d+)\s*(?:fois|x)\s*(?:\/|par|en)?\s*semaines?(?![a-z])/, m => { out.freq = m[1] + " fois par semaine"; });
+    prendre(/(?<![a-z0-9])(?:1\s+fois\s+par\s+semaine|hebdomadaire)(?![a-z])/, () => { out.freq = "1 fois par semaine"; });
+    const nbf = m => { out.freq = "x" + m[1] + "/j"; out.nbFreq = +m[1]; };
+    prendre(/(?<![a-z0-9])(\d+)\s*(?:fois|x)\s*(?:\/|par|en)\s*(?:jours?|jrs?|j|24\s*h)(?![a-z])/, nbf);
+    prendre(/(?<![a-z0-9])x\s*(\d+)\s*\/\s*(?:jours?|jrs?|j)(?![a-z])/, nbf);
+    prendre(/(?<![a-z0-9])(\d+)\s*\/\s*(?:jours?|jrs?|j)(?![a-z])/, nbf);
+    prendre(/(?<![a-z0-9])(\d+)\s*fois\s+(?:par\s+)?(?:jours?|jrs?|j)(?![a-z])/, nbf);
+    prendre(/(?<![a-z0-9])(\d+)\s+par\s+(?:jours?|jrs?|j)(?![a-z])/, nbf);
+    // moments de la journée
+    const mom = new Set();
+    prendre(/(?<![a-z])(?:le\s+|au\s+|du\s+)?(matin|midi|soir|coucher)(?![a-z])/, m => mom.add(m[1]));
+    if (mom.size) {
+      const a = ["matin", "midi", "soir"].filter(x => mom.has(x));
+      let t = "";
+      if (a.length === 3) t = "matin, midi et soir";
+      else if (a.length === 2) t = a.join(" et ");
+      else if (a.length === 1) t = "le " + a[0];
+      if (mom.has("coucher")) t = t ? t + " et au coucher" : "au coucher";
+      if (!out.freq) out.freq = t; else out.avert.push("fréquence indiquée deux fois");
+    }
+    // --- dose unitaire ---
+    prendre(new RegExp("(?<![a-z0-9])(\\d+(?:[.,]\\d+)?(?:\\/\\d+)?)(?:\\s*(?:a|-|ou)\\s*(\\d+(?:[.,]\\d+)?))?\\s*(?:de\\s+|d')?(" + DU + ")(?![a-z])"), m => {
+      const q1 = m[1], q2 = m[2];
+      const num = parseFloat((q2 || q1).replace(",", ".").replace(/^(\d+)\/(\d+)$/, (x, a, b) => String(a / b)));
+      const u = uniteCanon(m[3], num > 1);
+      if (out.dose) { out.avert.push("deux doses unitaires indiquées"); return; }
+      out.dose = (q2 ? fmtNb(q1) + " à " + fmtNb(q2) : fmtNb(q1)) + " " + u;
+      out.formeUnite = FORME_UNITE[uniteCanon(m[3], false)] || "";
+    });
+    if (out.dose && !out.freq) {
+      prendre(/(?<![a-z])(?:par|\/)\s*(?:jour|j)(?![a-z])/, () => { out.freq = "par jour"; });
+    }
+    // --- durée ---
+    prendre(/(?<![a-z])jusqu'?\s*a\s+(?:l')?(amelioration|disparition(?:\s+des\s+symptomes)?|guerison|fin)(?![a-z])/, m => {
+      out.duree = /amelio/.test(m[1]) ? "jusqu'à amélioration" : /dispar/.test(m[1]) ? "jusqu'à disparition des symptômes" : "";
+      if (!out.duree) out.avert.push("durée « jusqu'à " + m[1] + " » non reconnue");
+    });
+    prendre(/(?<![a-z0-9])(?:(?:pendant|pdt|pd|durant|sur|pour|pr|qsp)\s*)?(\d+(?:[.,]\d+)?)\s*(jours?|jrs?|j|semaines?|sem|mois)(?![a-z])/, m => {
+      const v = parseFloat(m[1].replace(",", "."));
+      let u = /^s/.test(m[2]) ? (v > 1 ? "semaines" : "semaine") : /^mois/.test(m[2]) ? "mois" : (v > 1 ? "jours" : "jour");
+      if (out.duree) { out.avert.push("deux durées indiquées"); return; }
+      out.duree = fmtNb(m[1]) + " " + u;
+    });
+    // --- quantité ---
+    prendre(/(?<![a-z])(?:qte|quantite|qt)\s*:?\s*(\d+)\s*(boites?|bte|flacons?|tubes?|plaquettes?|conditionnements?)?(?![a-z])/, m => {
+      out.quantite = m[1] + (m[2] ? " " + qteUnite(m[2], +m[1]) : "");
+    });
+    prendre(/(?<![a-z0-9])(\d+)\s*(boites?|bte|flacons?|tubes?|plaquettes?|conditionnements?)(?![a-z])/, m => {
+      if (out.quantite) { out.avert.push("deux quantités indiquées"); return; }
+      out.quantite = m[1] + " " + qteUnite(m[2], +m[1]);
+    });
+    function qteUnite(u, v) {
+      const p = v > 1;
+      if (/^bo|^bte/.test(u)) return p ? "boîtes" : "boîte";
+      if (/^fl/.test(u)) return p ? "flacons" : "flacon";
+      if (/^tu/.test(u)) return p ? "tubes" : "tube";
+      if (/^pl/.test(u)) return p ? "plaquettes" : "plaquette";
+      return p ? "conditionnements" : "conditionnement";
+    }
+    // --- remarques reconnues ---
+    prendre(/(?<![a-z])a\s+jeun(?![a-z])/, () => out.remarques.push("à jeun"));
+    prendre(/(?<![a-z])(avant|pendant|apres|au\s+cours\s+d[eu]s?|lors\s+d[eu]s?)\s+(?:le\s+|les\s+)?repas(?![a-z])/, m => {
+      const w = m[1].replace(/\s+/g, " ");
+      out.remarques.push((/^avant/.test(w) ? "avant" : /^apres/.test(w) ? "après" : /^pendant/.test(w) ? "pendant" : "au cours des") + " les repas");
+    });
+    prendre(/(?<![a-z])(?:non\s+substituable|ne\s+pas\s+substituer|ns)(?![a-z])/, () => out.remarques.push("non substituable"));
+    prendre(/(?<![a-z])renouvel\w*\s*(?:\(?s?\)?)\s*(\d+)\s*fois(?![a-z])/, m => out.remarques.push("renouvelable " + m[1] + " fois"));
+    prendre(/(?<![a-z])a\s+(diluer|sucer|croquer)(?![a-z])/, m => out.remarques.push("à " + m[1]));
+    // --- dosages ---
+    prendre(/(\d+(?:[.,]\d+)?)\s*(mg|mcg|ug|g|ml|ui|%)(?![a-z])/, m => {
+      const v = parseFloat(m[1].replace(",", "."));
+      out.forces.push({ v, u: m[2], texte: fmtNb(m[1]) + " " + m[2] });
+    });
+    return { n, out, orig: seg };
+  }
+
+  /* ---------- lexique des consignes, examens, soins, documents ---------- */
+  const LEX = {
+    arret: ["arrêt", "conseils", "certificat"], travail: ["travail", "conseils"], maladie: ["maladie", "conseils"], certificat: ["certificat", "doc", "certificat"],
+    repos: ["repos", "conseils"], hydratation: ["hydratation", "conseils"], regime: ["régime", "conseils"],
+    surveillance: ["surveillance", "conseils"], controle: ["contrôle", "conseils"], revoir: ["revoir", "conseils"],
+    consulter: ["consulter", "conseils"], consultation: ["consultation", "conseils"], rdv: ["RDV", "conseils"],
+    pansement: ["pansement", "soins"], infirmier: ["infirmier", "soins"], infirmiere: ["infirmière", "soins"], ide: ["IDE", "soins"],
+    sang: ["sang", "examens"], bilan: ["bilan", "examens"], inr: ["INR", "examens"], nfs: ["NFS", "examens"], crp: ["CRP", "examens"],
+    radio: ["radio", "examens"], radiographie: ["radiographie", "examens"], echographie: ["échographie", "examens"], echo: ["écho", "examens"],
+    scanner: ["scanner", "examens"], irm: ["IRM", "examens"], ecg: ["ECG", "examens"], ecbu: ["ECBU", "examens"], biologie: ["biologie", "examens"],
+    analyse: ["analyse", "examens"], lettre: ["lettre", "doc-lettre"], courrier: ["courrier", "doc-lettre"], confrere: ["confrère", "doc-lettre"],
+    conseil: ["conseil", "doc-conseils"], conseils: ["conseils", "doc-conseils"], consigne: ["consigne", "doc-conseils"], consignes: ["consignes", "doc-conseils"],
+    fiche: ["fiche", "doc-conseils"],
+    medecin: ["médecin", "mot"], traitant: ["traitant", "mot"], specialiste: ["spécialiste", "mot"], cardiologue: ["cardiologue", "mot"]
+  };
+  const SECTIONS = { conseils: "Conseils / recommandations", soins: "Soins infirmiers", examens: "Examens complémentaires" };
+  const LEXK = Object.keys(LEX);
+  function motLex(t) {                 // t normalisé -> clé du lexique ou ""
+    if (LEX[t]) return t;
+    if (t.length < 5) return "";
+    let best = "", bd = 1.01;
+    for (const k of LEXK) { if (k.length < 5) continue; const d = dist(t, k, 1.0); if (d <= 1.0 && d < bd) { bd = d; best = k; } }
+    return best;
+  }
+
+  /* ---------- analyse d'un segment ---------- */
+  function analyserSegment(seg, index, ctx) {
+    const ex = extraire(seg);
+    const out = ex.out;
+    const toksN = mots(ex.n);
+    // tokens d'origine alignés (mêmes positions, caractères effacés = espaces)
+    const orig = seg.split("").map((ch, i) => ex.n[i] === " " && normLen(seg)[i] !== " " ? " " : ch).join("");
+    const toksO = mots(orig);
+    const ligne = { type: "inconnu", brut: seg.trim(), cle: cleSegment(seg), posologie: "", duree: out.duree, quantite: out.quantite,
+      remarque: out.remarques.join(", "), manque: [], avert: out.avert.slice(), match: null, docs: [] };
+
+    // posologie composée (jamais inventée)
+    const poso = [out.dose, out.freq, out.cond].filter(Boolean).join(" ");
+    ligne.posologie = poso;
+
+    // phrase "médicament" = mots restants, sans mots vides ni nombres
+    const restants = [], nombres = [];
+    toksN.forEach((t, i) => {
+      const tt = t.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
+      if (!tt) return;
+      if (/^\d+([.,]\d+)?(\/\d+([.,]\d+)?)*$/.test(tt)) { tt.split("/").forEach(x => nombres.push(parseFloat(x.replace(",", ".")))); return; }
+      const sans = tt.replace(/'/g, "");
+      if (STOP.has(sans)) return;
+      restants.push({ n: tt.replace(/'/g, ""), o: (toksO[i] || tt) });
+    });
+    const phrase = restants.map(r => r.n).join(" ");
+    const phraseOrig = restants.map(r => r.o).join(" ").replace(/[,;.]+$/g, "");
+
+    // --- consigne / examen / soin / document ? (mots du lexique) ---
+    const lexTouches = restants.map(r => motLex(r.n)).filter(k => k && LEX[k][1] !== "mot");
+    const exact = phrase ? chercherNom(phrase, index) : null;
+    const medExact = exact && exact.exact.length > 0;
+
+    if (lexTouches.length && !medExact) {
+      const cats = new Set(); lexTouches.forEach(k => cats.add(LEX[k][1]));
+      const texte = construireNote(seg, out, ex);
+      const sectionCat = ["conseils", "soins", "examens"].find(c => cats.has(c));
+      ligne.type = "note";
+      ligne.texte = texte;
+      ligne.section = SECTIONS[sectionCat] || "Conseils / recommandations";
+      ligne.estOrdo = !!sectionCat && !(cats.size === 1 && [...cats][0].startsWith("doc"));
+      if (cats.has("conseils") && lexTouches.includes("arret")) ligne.docs.push("certificat");
+      if (lexTouches.includes("certificat")) { ligne.docs.push("certificat"); ligne.estOrdo = false; }
+      if (cats.has("doc-lettre")) { ligne.docs.push("lettre"); ligne.estOrdo = false; }
+      if (cats.has("doc-conseils")) { ligne.docs.push("conseils"); ligne.estOrdo = false; }
+      if (!ligne.estOrdo && !ligne.docs.length) ligne.estOrdo = true;
+      return ligne;
+    }
+
+    if (!phrase) {
+      ligne.type = "inconnu";
+      ligne.raison = (poso || out.duree || out.quantite) ? "posologie ou durée sans nom de médicament" : "texte non interprété";
+      return ligne;
+    }
+
+    ligne.type = "med";
+    ligne.nomSaisi = phraseOrig;
+    ligne.match = resoudre(phrase, phraseOrig, exact, nombres, out.forces, out.formeUnite, index);
+    if (/\b(et|plus)\b/.test(seg.toLowerCase().replace(/matin et soir|midi et soir|matin et midi/g, "")) && ligne.match.status === "aucun")
+      ligne.avert.push("plusieurs médicaments semblent liés par « et » : séparez-les par une virgule ou un retour à la ligne");
+    if (!out.dose && poso) ligne.manque.push("dose unitaire");
+    if (!poso) ligne.manque.push("posologie");
+    return ligne;
+  }
+
+  function construireNote(seg, out, ex) {
+    // texte d'origine, mots du lexique corrigés (accents / fautes), le reste inchangé
+    const orig = seg.trim().replace(/\s+/g, " ");
+    let t = mots(orig).map(w => {
+      const nw = normLen(w).replace(/[^a-z0-9]/g, "");
+      const k = nw ? motLex(nw) : "";
+      return k ? w.replace(/[A-Za-zÀ-ÿŒœ]+/, (/^[A-ZÀ-Ý]+$/.test(w) && w.length > 1 ? LEX[k][0].toUpperCase() : LEX[k][0])) : w;
+    }).join(" ");
+    t = t.replace(/[,;]+$/g, "");
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  function cleSegment(s) { return mots(normLen(s).replace(/[^a-z0-9]/g, " ")).join(" "); }
+
+  /* ---------- résolution d'un médicament (jamais de choix silencieux douteux) ---------- */
+  function resoudre(phrase, phraseOrig, exact, nombres, forces, formeUnite, index) {
+    const r = { status: "aucun", entry: null, choices: [], corrige: null, suggestions: [], avert: [], raison: "" };
+    // chaque dosage saisi = liste d'équivalents (1 g = 1000 mg)
+    const voulus = [];
+    forces.forEach(f => voulus.push(f.u === "g" ? [f.v, f.v * 1000] : (f.u === "mcg" || f.u === "ug") ? [f.v, f.v / 1000] : [f.v]));
+    nombres.forEach(v => voulus.push([v]));
+    const aEntrees = noms => { const l = [], vus = new Set(); noms.forEach(n => (index.parNom.get(n.k) || []).forEach(e => { if (!vus.has(e)) { vus.add(e); l.push(e); } })); return l; };
+
+    function filtrer(entrees) {
+      let l = entrees, note = "";
+      if (voulus.length) {
+        const tous = l.filter(e => voulus.every(eq => eq.some(v => e.nums.has(v))));
+        const un = l.filter(e => voulus.some(eq => eq.some(v => e.nums.has(v))));
+        if (tous.length) l = tous;
+        else if (un.length) { l = un; note = "tous les dosages saisis ne correspondent pas : vérifiez la présentation"; }
+        else note = "dosage saisi absent de la liste pour ce médicament";
+      }
+      if (formeUnite && l.length > 1) { const f = l.filter(e => e.forme === formeUnite); if (f.length) l = f; }
+      return { l, note };
+    }
+    function conclure(entrees, corrige, certain, raisonChoix) {
+      const f = filtrer(entrees);
+      if (f.note) r.avert.push(f.note);
+      r.corrige = corrige;
+      if (f.l.length === 1 && certain) {
+        const e = f.l[0];
+        if (formeUnite && e.forme && e.forme !== formeUnite) r.avert.push("la présentation (« " + e.forme + " ») ne correspond pas à l'unité saisie");
+        r.status = corrige ? "corrige" : "ok"; r.entry = e.raw; return r;
+      }
+      r.status = "choix";
+      r.choices = (f.l.length ? f.l : entrees).slice(0, 40).map(e => e.raw);
+      r.raison = raisonChoix || (f.l.length > 1 ? (voulus.length ? "plusieurs présentations correspondent" : "dosage non précisé") : "à confirmer");
+      return r;
+    }
+
+    const affNom = liste => {            // mots communs (ex. « AMOXICILLINE ») sinon le nom du premier
+      const w = liste.map(n => (n.aff || n.k).split(/\s+/));
+      let k = 0; while (w.every(x => x[k] && x[k].toLowerCase() === w[0][k].toLowerCase())) k++;
+      return k ? w[0].slice(0, k).join(" ") : (liste[0].aff || liste[0].k);
+    };
+    // 1. nom exact
+    if (exact.exact.length) return conclure(aEntrees(exact.exact.map(x => x.n)), null, true);
+
+    // 2. nom exact après avoir retiré les derniers mots (ex. « lovenox seringue »)
+    const toks = phrase.split(" ");
+    for (let k = toks.length - 1; k >= 1; k--) {
+      const sub = toks.slice(0, k).join(" ");
+      if (sub.length >= 4 && index.parNom.has(sub)) {
+        r.avert.push("mot(s) non interprété(s) : « " + toks.slice(k).join(" ") + " »");
+        return conclure(index.parNom.get(sub), null, false, "à confirmer");
+      }
+    }
+
+    // 3. fautes de frappe / début de nom
+    const debut = exact.debut, flou = exact.flou;
+    const petit = debut.filter(x => x.diff <= 1 && phrase.length >= 5).map(x => ({ n: x.n, d: 0.5 }));
+    const gros = debut.filter(x => !(x.diff <= 1 && phrase.length >= 5));
+    const fuzzy = flou.concat(petit).sort((a, b) => a.d - b.d);
+    if (fuzzy.length) {
+      const best = fuzzy[0].d;
+      const egaux = fuzzy.filter(x => x.d <= best + 0.45);
+      const nom = affNom(egaux.map(x => x.n));
+      const unique = egaux.length === 1 && best <= 1.0 && !gros.length && phrase.replace(/ /g, "").length >= 5;
+      const corr = { de: phraseOrig, vers: nom };
+      if (unique) return conclure(aEntrees([egaux[0].n]), corr, true);
+      return conclure(aEntrees(egaux.map(x => x.n).concat(gros.map(x => x.n)).slice(0, 8)), corr, false, "plusieurs médicaments possibles");
+    }
+    if (gros.length) {
+      const entrees = aEntrees(gros.slice(0, 8).map(x => x.n));
+      const un = gros.length === 1 && gros[0].plein;
+      const f = filtrer(entrees);
+      if (!un && voulus.length && f.l.length === 1 && !f.note && gros.every(x => x.plein)) {
+        r.avert.push("seule présentation de la liste correspondant à ce dosage");
+        return conclure(f.l, null, true);
+      }
+      return conclure(entrees, null, un, "plusieurs médicaments possibles");
+    }
+    r.suggestions = exact.large.slice(0, 3).map(x => x.n.k);
+    return r;
+  }
+
+  /* ---------- découpage en segments ---------- */
+  function decouper(texte) {
+    const lignes = String(texte || "").split(/\r?\n/);
+    const morceaux = [];
+    lignes.forEach(l => {
+      l = l.replace(/^\s*(?:[-•*·–]|\d+\s*[.)])\s+/, "");
+      l.split(/;|\s\+\s|(?<!\d),|,(?!\d)/).forEach(p => { if (p.trim()) morceaux.push(p.trim()); });
+    });
+    // fusion : un morceau sans nom ni consigne (posologie seule, « midi et soir », « 5 jours »…) complète le précédent
+    const segs = [];
+    morceaux.forEach(p => {
+      const ex = extraire(p);
+      const reste = mots(ex.n).map(t => t.replace(/[^a-z0-9]/g, "")).filter(t => t && !STOP.has(t) && !/^\d+$/.test(t));
+      const neutre = reste.length === 0;
+      if (neutre && segs.length) segs[segs.length - 1] += " " + p; else segs.push(p);
+    });
+    return segs;
+  }
+
+  /* ---------- analyse complète ---------- */
+  function analyser(texte, index) {
+    const segs = decouper(texte);
+    const lignes = segs.map(s => analyserSegment(s, index));
+    const docs = { ordonnance: 0, certificat: false, lettre: false, conseils: false };
+    lignes.forEach(l => {
+      if (l.type === "med") docs.ordonnance++;
+      if (l.type === "note" && l.estOrdo) docs.ordonnance++;
+      (l.docs || []).forEach(d => { docs[d] = true; });
+    });
+    return { lignes, docs };
+  }
+
+  return { construireIndex, analyser, decouper, _dist: dist, _norm: normLen };
+})();
+
+(function () {
+  const champ = document.getElementById("champTraitementSortie");
+  const panneau = document.getElementById("sortieDocPanel");
+  if (!champ || !panneau) return;
+
+  const URL_MEDS = "https://GestUrg2.github.io/app/medicaments.json";
+  let index = null, etatListe = "idle";           // idle | chargement | ok | erreur
+  const choix = {};                                // cle de ligne -> { raw } | { libre, nom }
+  const ignores = new Set();
+  let derniereAnalyse = "", dernierTexte = null, edition = false;
+
+  function chargerListe() {
+    if (etatListe !== "idle") return;
+    etatListe = "chargement";
+    const essayer = u => fetch(u).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    essayer(URL_MEDS).catch(() => essayer("medicaments.json"))
+      .then(data => { index = DetectOrdo.construireIndex(data); etatListe = index.taille ? "ok" : "erreur"; })
+      .catch(err => { console.error("Liste des médicaments :", err); etatListe = "erreur"; })
+      .finally(() => analyser(true));
+  }
+
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+  function detail(l) {
+    const d = el("div", "sdoc-det");
+    const morceaux = [["Posologie", l.posologie], ["Durée", l.duree], ["Qté", l.quantite], ["Remarque", l.remarque]].filter(x => x[1]);
+    if (!morceaux.length) { d.textContent = "Aucune posologie lue — à compléter dans l'ordonnance"; return d; }
+    morceaux.forEach((m, i) => { if (i) d.append(" · "); d.append(m[0] + " : "); const b = el("b", null, m[1]); d.append(b); });
+    return d;
+  }
+  const msg = (t, cls) => el("div", "sdoc-msg" + (cls ? " " + cls : ""), t);
+
+  function ligneMed(l, resolu) {
+    const m = l.match, cle = l.cle;
+    const row = el("div", "sdoc-row");
+    const ic = el("span", "ic"); row.append(ic);
+    const nom = el("div", "sdoc-nom");
+    row.append(nom);
+    const x = el("button", "sdoc-x", "✕"); x.type = "button"; x.title = "Ignorer cette ligne";
+    x.addEventListener("click", () => { ignores.add(cle); analyser(true); });
+    row.append(x);
+
+    const ch = choix[cle];
+    if (ch && ch.libre) {
+      row.classList.add("warn"); ic.textContent = "!"; nom.textContent = ch.nom + "  (nom libre)";
+      row.append(detail(l)); row.append(msg("Ce nom n'est pas dans la liste des médicaments : il sera ajouté tel quel.", ""));
+      resolu.push({ nom: ch.nom, l });
+      return row;
+    }
+    let entry = null, corrige = m.corrige;
+    if (ch && ch.raw && index.entrees.some(e => e.raw === ch.raw)) { entry = ch.raw; }
+    else if (m.status === "ok" || m.status === "corrige") entry = m.entry;
+
+    if (entry) {
+      row.classList.add(m.status === "corrige" && !ch ? "fix" : "ok"); ic.textContent = m.status === "corrige" && !ch ? "≈" : "✓";
+      nom.textContent = entry;
+      row.append(detail(l));
+      if (m.status === "corrige" && !ch && corrige) row.append(msg("Faute de frappe corrigée : « " + corrige.de + " » → « " + corrige.vers + " ». Vérifiez.", "info"));
+      (l.avert.concat(m.avert)).forEach(a => row.append(msg(a, "")));
+      if (l.manque.length) row.append(msg("Non renseigné : " + l.manque.join(", ") + " (à compléter dans l'ordonnance)", ""));
+      resolu.push({ nom: entry, l });
+      return row;
+    }
+    if (m.status === "choix") {
+      row.classList.add("warn"); ic.textContent = "?";
+      nom.textContent = "« " + l.nomSaisi + " » — " + (m.raison || "à confirmer");
+      row.append(detail(l));
+      if (corrige) row.append(msg("Faute de frappe probable : « " + corrige.de + " » → « " + corrige.vers + " ».", "info"));
+      const sel = el("select", "sdoc-sel");
+      const o0 = el("option", null, "— choisir la présentation exacte —"); o0.value = ""; sel.append(o0);
+      m.choices.forEach(c => { const o = el("option", null, c); o.value = c; sel.append(o); });
+      sel.addEventListener("change", () => { if (sel.value) { choix[cle] = { raw: sel.value }; analyser(true); } });
+      row.append(sel);
+      (l.avert.concat(m.avert)).forEach(a => row.append(msg(a, "")));
+      return row;
+    }
+    // non trouvé
+    row.classList.add("bad"); ic.textContent = "✕";
+    nom.textContent = "« " + l.nomSaisi + " »";
+    row.append(msg(m.suggestions.length ? "Aucun médicament trouvé dans la liste. Proche de :" : "Aucun médicament correspondant dans la liste. Vérifiez l'orthographe.", "bad"));
+    if (m.suggestions.length) {
+      const bar = el("div", "sdoc-sugg");
+      m.suggestions.forEach(sg => {
+        const b = el("button", "sdoc-mini", sg); b.type = "button";
+        b.addEventListener("click", () => { const e = index.parNom.get(sg); if (e && e.length === 1) choix[cle] = { raw: e[0].raw }; else { champ.value = champ.value.replace(l.nomSaisi, sg); champ.dispatchEvent(new Event("input", { bubbles: true })); return; } analyser(true); });
+        bar.append(b);
+      });
+      row.append(bar);
+    }
+    (l.avert.concat(m.avert)).forEach(a => row.append(msg(a, "")));
+    const libre = el("button", "sdoc-mini", "Ajouter tel quel"); libre.type = "button";
+    libre.addEventListener("click", () => { choix[cle] = { libre: true, nom: l.nomSaisi }; analyser(true); });
+    row.append(libre);
+    return row;
+  }
+
+  function ligneNote(l) {
+    const row = el("div", "sdoc-row note");
+    const ic = el("span", "ic", "i"); row.append(ic);
+    const nom = el("div", "sdoc-nom", l.texte); row.append(nom);
+    const x = el("button", "sdoc-x", "✕"); x.type = "button"; x.title = "Ignorer cette ligne";
+    x.addEventListener("click", () => { ignores.add(l.cle); analyser(true); });
+    row.append(x);
+    const det = el("div", "sdoc-det", l.estOrdo ? "Ajouté à l'ordonnance : " + l.section : "Document à ouvrir (voir ci-dessous)");
+    row.append(det);
+    return row;
+  }
+
+  function ligneInconnue(l) {
+    const row = el("div", "sdoc-row wait");
+    row.append(el("span", "ic", "·"));
+    row.append(el("div", "sdoc-nom", "« " + l.brut + " »"));
+    const x = el("button", "sdoc-x", "✕"); x.type = "button"; x.title = "Ignorer cette ligne";
+    x.addEventListener("click", () => { ignores.add(l.cle); analyser(true); });
+    row.append(x);
+    row.append(msg("Non interprété : " + (l.raison || "ni médicament ni consigne reconnus") + ". Cette ligne ne sera pas ajoutée.", ""));
+    return row;
+  }
+
+  function construireItems(resolu, notes) {
+    const items = [];
+    const ordre = ["Traitement", "Examens complémentaires", "Soins infirmiers", "Conseils / recommandations"];
+    const groupes = {};
+    if (resolu.length) groupes["Traitement"] = resolu.map(r => ({ kind: "med", nom: r.nom, posologie: r.l.posologie, duree: r.l.duree, quantite: r.l.quantite, remarque: r.l.remarque }));
+    notes.forEach(n => { (groupes[n.section] = groupes[n.section] || []).push({ kind: "note", texte: n.texte }); });
+    const noms = ordre.filter(k => groupes[k]);
+    noms.forEach(k => { if (noms.length > 1) items.push({ kind: "section", titre: k }); groupes[k].forEach(i => items.push(i)); });
+    return items;
+  }
+
+  function rendre(analyse, final) {
+    panneau.replaceChildren();
+    const texte = champ.value;
+    const lignes = analyse.lignes;
+    const resolu = [], notes = [];
+    const liste = el("div", "sdoc-list");
+    let aVerifier = 0, nb = 0;
+    lignes.forEach((l, i) => {
+      if (ignores.has(l.cle)) {
+        const r = el("div", "sdoc-row ign"); r.append(el("span", "ic", "–"), el("div", "sdoc-nom", l.brut));
+        const b = el("button", "sdoc-mini", "Rétablir"); b.type = "button"; b.addEventListener("click", () => { ignores.delete(l.cle); analyser(true); });
+        r.append(b); liste.append(r); return;
+      }
+      const dernier = i === lignes.length - 1;
+      const enCours = dernier && !final && !/[\s,;.\n]$/.test(texte);
+      if (l.type === "med") {
+        const st = l.match.status, ch = choix[l.cle];
+        if (enCours && st !== "ok" && !ch) { const r = el("div", "sdoc-row wait"); r.append(el("span", "ic", "…"), el("div", "sdoc-nom", "« " + l.brut + " » en cours de saisie…")); liste.append(r); return; }
+        const row = ligneMed(l, resolu); liste.append(row); nb++;
+        if (!row.classList.contains("ok") && !row.classList.contains("fix")) aVerifier++;
+      } else if (l.type === "note") {
+        liste.append(ligneNote(l)); nb++; if (l.estOrdo) notes.push(l);
+      } else {
+        if (enCours) return;
+        liste.append(ligneInconnue(l)); aVerifier++;
+      }
+    });
+
+    const head = el("div", "sdoc-head");
+    head.append(el("span", null, "Documents détectés"));
+    head.append(el("small", null, nb ? (resolu.length + notes.length) + " ligne(s) prête(s)" + (aVerifier ? " · " + aVerifier + " à vérifier" : "") : ""));
+    panneau.append(head);
+    if (!nb && !liste.childNodes.length) { panneau.hidden = true; return; }
+    panneau.hidden = false;
+    panneau.append(liste);
+
+    const foot = el("div", "sdoc-foot");
+    const row1 = el("div", "row");
+    const btn = el("button", "sdoc-btn main", "Créer l'ordonnance pré-remplie"); btn.type = "button";
+    const items = construireItems(resolu, notes);
+    btn.disabled = items.length === 0;
+    btn.addEventListener("click", () => {
+      try { localStorage.setItem("ordoPrefill:" + patientId, JSON.stringify({ t: Date.now(), items, aVerifier })); }
+      catch (e) { smartMessage("Impossible de transmettre l'ordonnance (stockage du navigateur indisponible)."); return; }
+      smartDocument("tab-ordo", "Ordonnancierf.html");
+    });
+    row1.append(btn); foot.append(row1);
+    if (aVerifier) foot.append(el("div", "sdoc-hint", aVerifier + " ligne(s) à vérifier ne seront PAS ajoutées tant qu'elles ne sont pas confirmées (ou ignorées)."));
+    const autres = el("div", "row");
+    const D = analyse.docs;
+    [["certificat", "Certificat médical", "tab-cert", "Certificatmedicalf.html"],
+     ["lettre", "Courrier / lettre", "tab-lettres", "lettres.html"],
+     ["conseils", "Fiche conseils", "tab-fiches", "fichesconseilf.html"]].forEach(([k, lib, tab, f]) => {
+      if (!D[k]) return;
+      const b = el("button", "sdoc-btn", lib); b.type = "button";
+      b.addEventListener("click", () => smartDocument(tab, f));
+      autres.append(b);
+    });
+    if (autres.childNodes.length) foot.append(autres);
+    panneau.append(foot);
+  }
+
+  function analyser(final) {
+    const texte = champ.value;
+    if (!texte.trim()) { panneau.hidden = true; panneau.replaceChildren(); derniereAnalyse = ""; return; }
+    if (etatListe === "idle") { chargerListe(); }
+    if (etatListe !== "ok") {
+      panneau.hidden = false; panneau.replaceChildren();
+      const h = el("div", "sdoc-head"); h.append(el("span", null, "Documents détectés")); panneau.append(h);
+      const b = el("div", "sdoc-list"); const r = el("div", "sdoc-row wait");
+      r.append(el("span", "ic", "…"), el("div", "sdoc-nom", etatListe === "erreur" ? "Liste des médicaments indisponible" : "Chargement de la liste des médicaments…"));
+      if (etatListe === "erreur") r.append(msg("Détection impossible : aucune ordonnance ne sera pré-remplie sans vérification dans la liste.", "bad"));
+      b.append(r); panneau.append(b); return;
+    }
+    let analyse;
+    try { analyse = DetectOrdo.analyser(texte, index); }
+    catch (err) { console.error("Détection d'ordonnance :", err); panneau.hidden = true; return; }
+    derniereAnalyse = texte;
+    rendre(analyse, !!final);
+  }
+
+  let minuteur = null;
+  champ.addEventListener("input", () => { clearTimeout(minuteur); minuteur = setTimeout(() => analyser(false), 450); });
+  champ.addEventListener("focus", () => { chargerListe(); });
+  champ.addEventListener("blur", () => { clearTimeout(minuteur); analyser(true); });
+  // texte rempli par le code (chargement du dossier) : on le détecte aussi
+  setInterval(() => { if (document.activeElement !== champ && champ.value !== derniereAnalyse) { if (champ.value.trim()) chargerListe(); analyser(true); } }, 1500);
+})();
 
 function ajouterBoutonEffacer(idChamp) {
     const champ = document.getElementById(idChamp);

@@ -638,6 +638,10 @@
     scrollbar-width: thin;
     scrollbar-color: rgba(33, 150, 243, 0.35) transparent;
 }
+
+    /* Lignes pré-remplies depuis la sortie : à vérifier */
+    .rx-item.rx-verif{outline:2px solid #f0d98f;outline-offset:-2px;background:#fffaf0}
+    .rx-item.rx-verif .rx-fields::after{content:"À compléter : " attr(data-manque);display:block;margin-top:6px;font-size:12px;font-weight:600;color:#7a4f00}
 </style>
 </head>
 <body>
@@ -2044,6 +2048,48 @@ fetch('https://GestUrg2.github.io/app/medicaments.json')
   .then(data => { medicaments = data; console.log("✅ Médicaments chargés :", medicaments.length); })
   .catch(err => console.error("❌ Erreur chargement JSON :", err));
 
+
+/* =========================================================
+   PRÉ-REMPLISSAGE DEPUIS LA FICHE PATIENT (champ « Traitement de sortie »)
+   La fiche dépose les lignes déjà validées (médicament choisi dans la liste)
+   dans localStorage ; on les charge ici sans rien inventer ni compléter.
+   ========================================================= */
+(function appliquerPrefillSortie() {
+  try {
+    const cle = "ordoPrefill:" + id;
+    const brut = localStorage.getItem(cle);
+    if (!brut) return;
+    localStorage.removeItem(cle);
+    const data = JSON.parse(brut);
+    if (!data || !Array.isArray(data.items) || !data.items.length) return;
+    if (Date.now() - (Number(data.t) || 0) > 15 * 60 * 1000) return;     // brouillon périmé
+    const txt = v => String(v == null ? "" : v).slice(0, 300);
+    const items = [];
+    data.items.forEach(it => {
+      if (!it || typeof it !== "object") return;
+      if (it.kind === "med" && txt(it.nom).trim())
+        items.push({ id: newId(), kind: "med", nom: txt(it.nom), posologie: txt(it.posologie), duree: txt(it.duree), quantite: txt(it.quantite), remarque: txt(it.remarque) });
+      else if (it.kind === "note" && txt(it.texte).trim()) items.push({ id: newId(), kind: "note", texte: txt(it.texte) });
+      else if (it.kind === "section" && txt(it.titre).trim()) items.push({ id: newId(), kind: "section", titre: txt(it.titre) });
+    });
+    if (!items.length) return;
+    prescriptionItems = items;
+    renderItems();
+    syncHiddenEditor();
+    // signale les médicaments sans posologie
+    document.querySelectorAll("#rx-list .rx-item.rx-med").forEach(row => {
+      const it = prescriptionItems.find(x => x.id === row.getAttribute("data-id"));
+      if (!it) return;
+      const manque = [];
+      if (!it.posologie) manque.push("posologie");
+      if (!it.duree) manque.push("durée");
+      if (manque.length) { row.classList.add("rx-verif"); const f = row.querySelector(".rx-fields"); if (f) f.setAttribute("data-manque", manque.join(", ")); }
+    });
+    afficherBulle("📋 Ordonnance pré-remplie depuis la sortie : vérifiez chaque ligne avant de valider", "success");
+  } catch (err) {
+    console.error("Pré-remplissage ordonnance :", err);
+  }
+})();
 </script>
 
 </body>
