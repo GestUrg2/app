@@ -204,22 +204,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 .btn-delete:hover{background:#fbdcdc}
 .btn-loupe:focus-visible,.btn-delete:focus-visible{outline:3px solid rgba(11,111,164,.4);outline-offset:2px}
 
-/* Bouton d'ajout flottant */
+/* En-tête et bouton d'ajout intégré à la page */
+.documents-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 20px;}
+.documents-header .page-title{margin:0;min-width:0;}
 #btnAddDoc{
-  appearance:none;
-  position:fixed;right:calc(100px + var(--safe-r));bottom:calc(24px + var(--safe-b));
-  width:58px;height:58px;margin:0;padding:0;
-  display:grid;place-items:center;
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  flex:0 0 auto;min-height:48px;margin:0;padding:0 18px;
   color:#fff;background:linear-gradient(145deg,var(--primary),var(--primary-d));
-  border:0;border-radius:50%;cursor:pointer;
-  box-shadow:0 8px 20px rgba(11,111,164,.35);
+  border:0;border-radius:13px;cursor:pointer;font:600 15px/1 var(--font);
+  box-shadow:0 5px 14px rgba(11,111,164,.22);
   transition:transform .15s,box-shadow .15s;
-  z-index:10000;
 }
-#btnAddDoc .i{width:26px;height:26px;stroke-width:2.4}
-@media (hover:hover){#btnAddDoc:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(11,111,164,.4)}}
+#btnAddDoc .i{width:21px;height:21px;stroke-width:2.4}
+@media (hover:hover){#btnAddDoc:hover{transform:translateY(-2px);box-shadow:0 9px 20px rgba(11,111,164,.3)}}
 #btnAddDoc:active{transform:none}
 #btnAddDoc:focus-visible{outline:3px solid rgba(11,111,164,.4);outline-offset:3px}
+@media(max-width:520px){.documents-header{align-items:flex-start;flex-direction:column}.documents-header #btnAddDoc{width:100%;}}
 
 /* ---------- MODALES ---------- */
 .modal,#confirmDeleteModal,#addDocModal{
@@ -307,9 +307,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 </head>
 <body>
 
-    <h1 class="page-title"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/></svg></span><span>Historique des documents</span></h1>
+    <div class="documents-header">
+      <h1 class="page-title"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/></svg></span><span>Historique des documents</span></h1>
+      <button id="btnAddDoc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter un document</span></button>
+    </div>
     <ul id="documentList"></ul>
-<button id="btnAddDoc" type="button" aria-label="Ajouter un document"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 
     <!-- ===== MODALE POUR AFFICHER LE PDF ===== -->
     <div id="pdfModal" class="modal">
