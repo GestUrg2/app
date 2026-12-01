@@ -1,7 +1,9 @@
 /* brancardage.js — moteur de brancardage GestUrg2
    Partagé par fiche.html (demande), fichemobile.html (brancardier) et affectations.html (poste « brancardage »).
    Aucune dépendance Firebase : chaque page injecte ses propres fonctions Firestore (évite les conflits de version du SDK).
-   Collections : brancardages (missions), brancardiers (statut + verrou de mission), rdv-config/brancardage (lieux et paramètres, facultatif). */
+   Collections : brancardages (missions), brancardiers (statut + verrou de mission), rdv-config/brancardage (lieux et paramètres, facultatif).
+   Chaque brancardage est aussi un ACTE de l’hospitalisation (hospitalisations/{id}.actes[], repéré par brancardageId) :
+   créé à la demande, puis mis à jour (statut, échéance, commentaires = mission + bloc horaire) à chaque changement d’état, quelle que soit la page qui le provoque. */
 
 const ACTIVES = ["en_attente", "affecte", "depart", "transfert"];
 export const POSITIONS = { debout: "Debout", chaise: "Fauteuil / chaise", allonge: "Allongé (brancard)" };
@@ -45,6 +47,47 @@ export function calculerDelai(cfg, { depart, arrivee, position, changeBat, appro
 export const texteMission = c =>
   `Patient : ${c.patientNom || "—"}\nPosition : ${POSITIONS[c.position] || "—"}\nDe : ${c.depart} → ${c.arrivee}${c.changeBat ? "\nChangement de bâtiment" : ""}\nDélai estimé : ${c.delaiMin ?? "—"} min${c.commentaire ? "\nNote : " + c.commentaire : ""}`;
 
+/* ---------- Acte lié au brancardage (historique d’hospitalisation) ---------- */
+const hm = t => { const n = ms(t); return n ? new Date(n).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""; };
+const p2 = n => String(n).padStart(2, "0");
+/* même format que actes.html : « JJ/MM/AAAA HH:MM:SS » */
+const fmtActe = d => `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+
+export const descriptionActe = c =>
+  `Patient : ${c.patientNom || "—"}\nPosition : ${POSITIONS[c.position] || "—"}\nDe : ${c.depart} → ${c.arrivee}${c.changeBat ? "\nChangement de bâtiment" : ""}${c.commentaire ? "\nPrécisions : " + c.commentaire : ""}`;
+
+/* Bloc horaire : une ligne par étape franchie */
+export function blocHoraire(c) {
+  const h = c.heures || {}, l = [];
+  if (hm(h.demande)) l.push(`Demandé : ${hm(h.demande)}${c.demandeurNom ? " · " + c.demandeurNom : ""}`);
+  if (c.statut === "en_attente") l.push("En attente d’un brancardier");
+  if (hm(h.affecte)) l.push(`Affecté : ${hm(h.affecte)}${c.nomAmbulancier ? " · " + c.nomAmbulancier : ""}${c.etaArrivee ? ` (arrivée estimée ${hm(c.etaArrivee)})` : ""}`);
+  if (hm(h.depart)) l.push(`En départ : ${hm(h.depart)}`);
+  if (hm(h.transfert)) l.push(`En transfert : ${hm(h.transfert)}`);
+  if (hm(h.termine)) {
+    const d = Math.round((ms(h.termine) - ms(h.demande)) / 6e4);
+    l.push(`Terminé : ${hm(h.termine)}${d >= 0 && ms(h.demande) ? ` (durée totale ${d} min)` : ""}`);
+  }
+  if (hm(h.annule)) l.push(`Annulé : ${hm(h.annule)}`);
+  return l.join("\n");
+}
+
+/* Brancardage → entrée du tableau actes[] (statut : a-faire → realise | annule) */
+export function acteDe(c) {
+  const dem = ms(c.heures?.demande) || Date.now(), fin = ms(c.etaArrivee) || dem;
+  return {
+    product: `Brancardage : ${c.depart || "—"} → ${c.arrivee || "—"}`,
+    comment: descriptionActe(c),
+    createdAt: fmtActe(new Date(dem)),
+    dueAt: fmtActe(new Date(fin)),
+    status: c.statut === "termine" ? "realise" : c.statut === "annule" ? "annule" : "a-faire",
+    realiseAt: c.statut === "termine" ? fmtActe(new Date(ms(c.heures?.termine) || Date.now())) : null,
+    realiseComment: blocHoraire(c),
+    brancardageId: c.id,
+    type: "brancardage"
+  };
+}
+
 /* Brancardiers affectés « brancardage » à l’instant T, avec leur état */
 export function libres({ affs, statuts, courses, users, now = new Date() }) {
   const k = iso(now), m = now.getHours() * 60 + now.getMinutes();
@@ -60,6 +103,30 @@ export function creerMoteur(db, fb, { notifier } = {}) {
   const { collection, doc, addDoc, getDoc, getDocs, setDoc, onSnapshot, query, where, runTransaction, serverTimestamp, writeBatch, deleteField } = fb;
   const C = () => collection(db, "brancardages"), B = id => doc(db, "brancardiers", id);
   const notif = (u, t, c) => { try { notifier && u && notifier(u, t, c); } catch (e) { console.warn(e); } };
+
+  /* Crée ou met à jour l’acte lié (une seule transaction : lit le brancardage ET l’hospitalisation, donc jamais de version périmée). Ne bloque jamais le brancardage. */
+  async function synchroActe(id) {
+    try {
+      const cR = doc(db, "brancardages", id), c0 = await getDoc(cR);
+      if (!c0.exists()) return;
+      let hid = c0.data().hospitalisationId;
+      if (!hid && c0.data().patientId) {
+        const p = await getDoc(doc(db, "patients", c0.data().patientId));
+        hid = p.exists() ? p.data().hospitalisationActiveId : null;
+      }
+      if (!hid) return;
+      const hR = doc(db, "hospitalisations", hid);
+      await runTransaction(db, async tx => {
+        const cs = await tx.get(cR), hs = await tx.get(hR);
+        if (!cs.exists() || !hs.exists()) return;
+        const actes = Array.isArray(hs.data().actes) ? [...hs.data().actes] : [];
+        const n = acteDe({ id, ...cs.data() }), i = actes.findIndex(a => a && a.brancardageId === id);
+        if (i >= 0) actes[i] = { ...actes[i], ...n, createdAt: actes[i].createdAt || n.createdAt };
+        else actes.push(n);
+        tx.update(hR, { actes });
+      });
+    } catch (e) { console.warn("brancardage : synchronisation de l’acte", e); }
+  }
 
   async function config() {
     try {
@@ -112,6 +179,7 @@ export function creerMoteur(db, fb, { notifier } = {}) {
         tx.set(bR, { statut: "disponible", courseId: dem.id, nom: x.nom }, { merge: true });
       });
     } catch (e) { return false; }
+    await synchroActe(dem.id);
     notif(x.uid, "🛏 Nouveau brancardage", texteMission({ ...dem, delaiMin: d.total }));
     notif(dem.demandeurUid, "🛏 Brancardage affecté", `${x.nom} prend en charge ${dem.patientNom || "le patient"} (≈ ${d.total} min).`);
     return true;
@@ -141,6 +209,7 @@ export function creerMoteur(db, fb, { notifier } = {}) {
 
   async function creer(d) {
     const r = await addDoc(C(), { ...d, statut: "en_attente", heures: { demande: serverTimestamp() }, creeLe: serverTimestamp() });
+    await synchroActe(r.id);
     await dispatcher();
     return r.id;
   }
@@ -156,6 +225,7 @@ export function creerMoteur(db, fb, { notifier } = {}) {
       b.set(B(uid), { statut, majLe: t }, { merge: true });
     }
     await b.commit();
+    await synchroActe(id);
     if (statut === "termine") await dispatcher();
   }
 
@@ -170,9 +240,19 @@ export function creerMoteur(db, fb, { notifier } = {}) {
     b.update(doc(db, "brancardages", c.id), { statut: "annule", "heures.annule": serverTimestamp() });
     if (c.uid) b.set(B(c.uid), { statut: "disponible", courseId: deleteField(), majLe: serverTimestamp() }, { merge: true });
     await b.commit();
+    await synchroActe(c.id);
     notif(c.uid, "❌ Brancardage annulé", "Patient : " + (c.patientNom || "—"));
     await dispatcher();
   }
 
-  return { config, ecouterDispo, creer, avancer, setStatut, annuler, dispatcher };
+  /* Modification des précisions d’une mission en cours : répercutée sur l’acte, le brancardier est prévenu */
+  async function modifier(id, { commentaire }) {
+    const r = doc(db, "brancardages", id), s = await getDoc(r);
+    if (!s.exists() || !ACTIVES.includes(s.data().statut)) throw new Error("Brancardage non modifiable");
+    await setDoc(r, { commentaire: String(commentaire ?? "").trim() }, { merge: true });
+    await synchroActe(id);
+    notif(s.data().uid, "✏️ Brancardage modifié", texteMission({ ...s.data(), commentaire: String(commentaire ?? "").trim() }));
+  }
+
+  return { config, ecouterDispo, creer, avancer, setStatut, annuler, modifier, dispatcher, synchroActe };
 }
