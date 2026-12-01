@@ -2341,9 +2341,11 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && smartBar.classList.contains("open")) smartOuvrir(false);
 });
 
-try { smartIgnorees = new Set(JSON.parse(sessionStorage.getItem("smartIgn:" + patientId) || "[]")); } catch (e) {}
+// Les suggestions ignorées sont enregistrées dans l'hospitalisation : tous les utilisateurs voient la même liste
 function smartSauverIgnorees() {
-  try { sessionStorage.setItem("smartIgn:" + patientId, JSON.stringify([...smartIgnorees])); } catch (e) {}
+  const liste = [...smartIgnorees];
+  if (smartHosp) smartHosp.actionsRapidesIgnorees = liste;
+  updateHospitalisationField("actionsRapidesIgnorees", liste, { auto: true });
 }
 
 function smartDate(v) {
@@ -3219,7 +3221,10 @@ function smartCalculer(hosp, p) {
   }
 
   const rang = { late: 0, warn: 1, primary: 2, ok: 3 };
-  T.sort((a, b) => rang[a.tone] - rang[b.tone]);
+  // Une fois la sortie enregistrée, ses suites (facturer, terminer, documents de sortie) passent juste après les urgences
+  const etapeSortie = t => !!sType && (t.kind === "Sortie" || /^(sortie-|n-ordo-depuis-sortie|n-cert-detecte|n-lettre-mt|docs-ordo|docs-certif|docs-conseils|docs-lettre)/.test(t.id));
+  const poids = t => (t.tone === "late" ? 0 : etapeSortie(t) ? 1 : rang[t.tone] + 1);
+  T.sort((a, b) => poids(a) - poids(b));
   return { tuiles: T, chips };
 }
 function smartRendre() {
@@ -3245,7 +3250,8 @@ function smartRendre() {
     return;
   }
 
-  const tuiles = res.tuiles.filter(t => !smartIgnorees.has(t.id + "|" + t.sig)).slice(0, 30);
+  smartIgnorees = new Set(Array.isArray(smartHosp.actionsRapidesIgnorees) ? smartHosp.actionsRapidesIgnorees : []);
+  const tuiles = res.tuiles.filter(t => !smartIgnorees.has(t.id + "|" + t.sig)).slice(0, 40);
   smartCount.textContent = tuiles.length;
   smartLauncherCount.textContent = tuiles.length > 99 ? "99+" : String(tuiles.length);
   smartLauncherCount.hidden = false;
