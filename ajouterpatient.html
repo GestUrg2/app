@@ -327,6 +327,31 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45);cursor:
 .modal-box p{margin:0;font-size:17px;font-weight:600;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
 .modal-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
 
+/* ---------- DOCUMENTS D'ENTRÉE (onglet Hospitalisation) ---------- */
+.entree-docs{margin-bottom:6px}
+.entree-doc{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.entree-doc-ico{flex:none;width:38px;height:38px;display:grid;place-items:center;color:var(--primary);background:var(--primary-soft);border-radius:10px}
+.entree-doc-ico .i{width:20px;height:20px}
+.entree-doc-txt{flex:1;min-width:0}
+.entree-doc-nom{font-weight:700;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.entree-doc-meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.entree-doc-del{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--late);background:var(--late-soft);border:0;border-radius:10px;cursor:pointer}
+.entree-doc-del .i{width:18px;height:18px}
+.entree-docs .btn-id{width:100%}
+.entree-aide{margin:8px 0 0;font-size:13px;color:var(--muted)}
+#addDocEntreeModal .modal-box{text-align:left}
+#addDocEntreeModal h3{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:18px;color:var(--ink)}
+#addDocEntreeModal h3 .i{width:20px;height:20px;color:var(--primary)}
+#addDocEntreeModal input[type="text"]{margin-bottom:14px}
+#fileEntree{display:none}
+.file-upload{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 14px;text-align:center;cursor:pointer;background:var(--primary-soft);border:2px dashed #b5d6ea;border-radius:14px;margin:0}
+.file-upload-title{font-weight:700;color:var(--primary-d);font-size:16px}
+.file-upload-subtitle{font-size:14px;font-weight:500;color:var(--muted)}
+#fileEntreeNom{margin-top:12px;text-align:center;font-size:14px;font-weight:600;color:var(--ink);word-break:break-word}
+#fileEntreeNom:empty{display:none}
+#docEntreeErreur{margin-top:12px;font-size:14px;font-weight:600;color:var(--late);text-align:center}
+#docEntreeErreur:empty{display:none}
+
 @media (max-width:700px){
   body{padding-top:calc(12px + var(--safe-t))}
   .modal{padding:16px;border-radius:14px}
@@ -492,6 +517,13 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45);cursor:
       </label>
     </div>
 
+    <label><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/></svg> Documents d’entrée</label>
+    <div class="entree-docs">
+      <div id="entreeDocsListe"></div>
+      <button type="button" id="btnAjouterDocEntree" class="btn-id"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Ajouter un document</button>
+      <p class="entree-aide">Pièce d’identité, carte Vitale, courrier du médecin… enregistrés avec l’hospitalisation (visibles dans l’onglet Documents de la fiche).</p>
+    </div>
+
     <button id="validateAll" class="btn-id btn-id-v"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg> Valider hospitalisation</button>
   </div>
 </div>
@@ -510,6 +542,37 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45);cursor:
   <button id="nav4" class="nav-btn disabled">
     <span class="nav-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18"/><path d="M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16"/><path d="M12 8v6M9 11h6"/></svg></span>Hospitalisation
   </button>
+</div>
+
+<!-- MODALE AJOUT DOCUMENT D'ENTRÉE -->
+<div id="addDocEntreeModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></svg><span>Ajouter un document</span></h3>
+
+    <input id="nomDocEntree" type="text" placeholder="Nom du document" list="suggestionsDocEntree" autocomplete="off">
+    <datalist id="suggestionsDocEntree">
+      <option value="Pièce d'identité"></option>
+      <option value="Carte Vitale"></option>
+      <option value="Carte de mutuelle"></option>
+      <option value="Courrier du médecin traitant"></option>
+      <option value="Ordonnance"></option>
+      <option value="Compte rendu"></option>
+    </datalist>
+
+    <input id="fileEntree" type="file" accept="application/pdf,image/*" capture="environment">
+    <label for="fileEntree" class="file-upload">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:30px;height:30px;color:var(--primary)"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/></svg>
+      <span class="file-upload-title">Choisir un fichier</span>
+      <span class="file-upload-subtitle">PDF ou photo scannée</span>
+    </label>
+    <div id="fileEntreeNom"></div>
+    <div id="docEntreeErreur"></div>
+
+    <div class="modal-actions">
+      <button type="button" id="btnAnnulerDocEntree" class="btn-id">Annuler</button>
+      <button type="button" id="btnConfirmerDocEntree" class="btn-id btn-id-v">Ajouter</button>
+    </div>
+  </div>
 </div>
 
 <!-- MODALE INFO -->
@@ -544,6 +607,7 @@ import {
   query,
   where,
   Timestamp,
+  arrayUnion,
   limit
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
   const firebaseConfig = {
@@ -556,6 +620,7 @@ import {
   const auth = getAuth(app);
   const db = getFirestore(app);
 
+   let docsEntree = [];   // documents d'entrée en attente (enregistrés à la validation de l'hospitalisation)
    let medecinNom = "";
   let medecinSpecialite = "";
   let medecinLieu = "";
@@ -826,6 +891,8 @@ async function chargerServices() {
 
 function resetApp() {
   afficherLoader();
+  docsEntree = [];
+  if (window.rendreDocsEntree) window.rendreDocsEntree();
   patientSelected = false;
   identityValidated = false;
   search.value = "";
@@ -1069,6 +1136,180 @@ inputadd.addEventListener("input", async () => {
 });
 
 
+/* =====================================================================
+   📎 DOCUMENTS D'ENTRÉE
+   Même enregistrement que docs.html : collection « documents »
+   { patientId, hospitalisationId, type, dateCreation, pdfBase64, mime, creePar }
+   Les fichiers sont gardés en mémoire jusqu'à « Valider hospitalisation »
+   (le patient et l'hospitalisation n'existent pas avant).
+   ===================================================================== */
+const LIMITE_BASE64 = 900000;   // Firestore : 1 Mo maximum par document
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function chargerImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image illisible")); };
+    img.src = url;
+  });
+}
+// Les photos sont réduites (JPEG) pour tenir dans la limite d'un document Firestore ; les PDF sont gardés tels quels.
+async function preparerFichierEntree(file) {
+  if (file.type.startsWith("image/")) {
+    const img = await chargerImage(file);
+    let max = 1800, qualite = 0.8;
+    for (let i = 0; i < 7; i++) {
+      const ratio = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * ratio));
+      canvas.height = Math.max(1, Math.round(img.height * ratio));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const b64 = canvas.toDataURL("image/jpeg", qualite).split(",")[1];
+      if (b64.length <= LIMITE_BASE64) return { base64: b64, mime: "image/jpeg" };
+      max = Math.round(max * 0.8);
+      qualite = Math.max(0.5, qualite - 0.06);
+    }
+    throw new Error("Image trop volumineuse");
+  }
+  const base64 = await fileToBase64(file);
+  if (base64.length > LIMITE_BASE64) throw new Error("PDF trop volumineux (maximum environ 650 Ko)");
+  return { base64, mime: file.type || "application/pdf" };
+}
+
+const addDocEntreeModal = document.getElementById("addDocEntreeModal");
+const nomDocEntree = document.getElementById("nomDocEntree");
+const fileEntree = document.getElementById("fileEntree");
+const fileEntreeNom = document.getElementById("fileEntreeNom");
+const docEntreeErreur = document.getElementById("docEntreeErreur");
+const entreeDocsListe = document.getElementById("entreeDocsListe");
+
+function ouvrirAddDocEntree() {
+  addDocEntreeModal.classList.add("show");
+  setTimeout(() => nomDocEntree.focus(), 50);
+}
+function fermerAddDocEntree() {
+  addDocEntreeModal.classList.remove("show");
+  nomDocEntree.value = "";
+  fileEntree.value = "";
+  fileEntreeNom.textContent = "";
+  docEntreeErreur.textContent = "";
+}
+document.getElementById("btnAjouterDocEntree").onclick = ouvrirAddDocEntree;
+document.getElementById("btnAnnulerDocEntree").onclick = fermerAddDocEntree;
+addDocEntreeModal.addEventListener("click", (e) => { if (e.target === addDocEntreeModal) fermerAddDocEntree(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && addDocEntreeModal.classList.contains("show")) fermerAddDocEntree(); });
+fileEntree.addEventListener("change", () => {
+  const f = fileEntree.files[0];
+  fileEntreeNom.textContent = f ? f.name : "";
+  docEntreeErreur.textContent = "";
+  if (f && !nomDocEntree.value.trim()) nomDocEntree.value = f.name.replace(/\.[^.]+$/, "");
+});
+
+function tailleLisible(b64) {
+  const octets = Math.round(b64.length * 3 / 4);
+  return octets > 1048576 ? (octets / 1048576).toFixed(1) + " Mo" : Math.max(1, Math.round(octets / 1024)) + " Ko";
+}
+function rendreDocsEntree() {
+  entreeDocsListe.innerHTML = "";
+  docsEntree.forEach(d => {
+    const ligne = document.createElement("div");
+    ligne.className = "entree-doc";
+    const estImage = d.mime.startsWith("image/");
+    ligne.innerHTML = `
+      <div class="entree-doc-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${estImage
+        ? '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'
+        : '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/>'}</svg></div>
+      <div class="entree-doc-txt"><div class="entree-doc-nom"></div><div class="entree-doc-meta"></div></div>
+      <button type="button" class="entree-doc-del" aria-label="Retirer ce document"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+    ligne.querySelector(".entree-doc-nom").textContent = d.nom;
+    ligne.querySelector(".entree-doc-meta").textContent = `${d.fichier} · ${tailleLisible(d.base64)}`;
+    ligne.querySelector(".entree-doc-del").onclick = () => {
+      docsEntree = docsEntree.filter(x => x.id !== d.id);
+      rendreDocsEntree();
+    };
+    entreeDocsListe.appendChild(ligne);
+  });
+}
+window.rendreDocsEntree = rendreDocsEntree;
+
+document.getElementById("btnConfirmerDocEntree").onclick = async () => {
+  const nom = nomDocEntree.value.trim();
+  const file = fileEntree.files[0];
+  if (!nom || !file) { docEntreeErreur.textContent = "Nom et fichier requis"; return; }
+  const btn = document.getElementById("btnConfirmerDocEntree");
+  btn.disabled = true;
+  docEntreeErreur.textContent = "";
+  try {
+    const prep = await preparerFichierEntree(file);
+    docsEntree.push({ id: Date.now() + Math.random(), nom, fichier: file.name, mime: prep.mime, base64: prep.base64 });
+    rendreDocsEntree();
+    fermerAddDocEntree();
+  } catch (e) {
+    console.error(e);
+    docEntreeErreur.textContent = e.message || "Fichier impossible à lire";
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// Enregistre les documents en attente, rattachés à l'hospitalisation créée. Retourne un court texte de bilan.
+async function enregistrerDocsEntree(pid, hid) {
+  if (!docsEntree.length) return "";
+  const reussis = [], echecs = [];
+  for (const d of docsEntree) {
+    try {
+      const now = new Date();
+      await addDoc(collection(db, "documents"), {
+        patientId: pid,
+        hospitalisationId: hid,
+        type: d.nom,
+        dateCreation: now.toLocaleDateString("fr-FR") + " " + now.toLocaleTimeString("fr-FR"),
+        pdfBase64: d.base64,
+        mime: d.mime,
+        creePar: window.medecinNom || ""
+      });
+      reussis.push(d.nom);
+    } catch (e) {
+      console.error("Document d'entrée non enregistré :", d.nom, e);
+      echecs.push(d.nom);
+    }
+  }
+  if (reussis.length) {
+    try {
+      const maintenant = new Date();
+      const entrees = reussis.map(nom => ({
+        horodatage: Timestamp.now(),
+        date: maintenant.toLocaleDateString("fr-FR"),
+        heure: maintenant.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        action: `Ajout du document : ${nom}`,
+        auteurNom: window.medecinNom || "Utilisateur inconnu",
+        auteurType: window.medecinType || "Non renseigné",
+        auteurSpecialite: window.medecinSpecialite || "",
+        auteurId: (auth.currentUser && auth.currentUser.uid) || ""
+      }));
+      await updateDoc(doc(db, "hospitalisations", hid), { historique: arrayUnion(...entrees) });
+    } catch (e) { console.error("Historique des documents d'entrée :", e); }
+  }
+  docsEntree = [];
+  rendreDocsEntree();
+  let bilan = "";
+  if (reussis.length) bilan += ` · 📎 ${reussis.length} document${reussis.length > 1 ? "s" : ""} joint${reussis.length > 1 ? "s" : ""}`;
+  if (echecs.length) bilan += ` · ⚠️ non enregistré${echecs.length > 1 ? "s" : ""} : ${echecs.join(", ")} (à ajouter depuis l'onglet Documents)`;
+  return bilan;
+}
+
 validateAll.onclick = async () => {
   const circuitVal = document.getElementById("circuit").value;
   const serviceVal = document.getElementById("service").value;
@@ -1162,8 +1403,9 @@ if (patientId) {
         searchIndex: buildSearchIndex(nomVal, prenomVal, naissanceVal)
       });
 
+const bilanDocs = await enregistrerDocsEntree(patientId, hospiRef.id);
 showInfoModal(
-  "✅ Nouvelle hospitalisation créée !",
+  "✅ Nouvelle hospitalisation créée !" + bilanDocs,
   true,
   true,
   patientId,
@@ -1222,8 +1464,9 @@ showInfoModal(
 
       nom.dataset.id = newPatientRef.id;
 
+const bilanDocs = await enregistrerDocsEntree(newPatientRef.id, hospiRef.id);
 showInfoModal(
-  "✅ Nouveau patient créé !",
+  "✅ Nouveau patient créé !" + bilanDocs,
   true,
   true,
   newPatientRef.id,
