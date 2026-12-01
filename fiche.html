@@ -2293,7 +2293,15 @@ const EXAMENS_SUGGERES = [
   { re: /dyspn|essouffl|toux/i, exam: "Thorax", raison: "gêne respiratoire" },
   { re: /abdo|ventre|vomi|naus|diarrh/i, exam: "Biologie", raison: "signes digestifs" },
   { re: /urin|mictionn|cystite|lombaire|colique/i, exam: "Urines", raison: "signes urinaires" },
-  { re: /c[ée]phal|avc|d[ée]ficit|paralysie|vertige/i, exam: "Scanner", raison: "signes neurologiques" }
+  { re: /c[ée]phal|avc|d[ée]ficit|paralysie|vertige/i, exam: "Scanner", raison: "signes neurologiques" },
+  { re: /fi[èe]vre|frisson|sepsis|infect/i, exam: "CRP", raison: "fièvre / syndrome infectieux" },
+  { re: /phl[ée]bite|mollet|embolie|tvp/i, exam: "D-dimères", raison: "suspicion de thrombose / embolie" },
+  { re: /[ée]pigastr|pancr[ée]at|douleur abdominale/i, exam: "Lipase", raison: "douleur abdominale" },
+  { re: /enceinte|grossesse|retard de r[èe]gles|saignement vagin/i, exam: "β-hCG", raison: "grossesse possible" },
+  { re: /an[ée]mie|p[âa]leur|m[ée]l[ée]na|rectorragie|saignement digestif/i, exam: "NFS", raison: "suspicion de saignement / anémie" },
+  { re: /thorac|oppression|infarctus|syndrome coronaire/i, exam: "Troponine", raison: "douleur thoracique" },
+  { re: /diab[èe]t|hypogly|hypergly|confusion/i, exam: "Glycémie", raison: "trouble métabolique possible" },
+  { re: /vomissement|diarrh[ée]e|d[ée]shydrat/i, exam: "Ionogramme", raison: "déshydratation possible" }
 ];
 const CIRCUITS_SUGGERES = [
   { re: /enceinte|grossesse|r[èe]gles|menstru|gyn[ée]co|saignement vagin/i, v: "Gynécologie" },
@@ -2363,8 +2371,17 @@ function smartAller(module, opts = {}) {
       cible.scrollIntoView({ block: "center", behavior: "smooth" });
       cible.focus({ preventScroll: true });
     }
+    if (opts.clic) smartCliquer(opts.clic);
     if (typeof opts.apres === "function") opts.apres();
   }, 160);
+}
+// Clique réellement sur un bouton, dès qu'il est présent et actif
+function smartCliquer(id, delai = 200) {
+  smartAttendre(() => { const b = document.getElementById(id); return b && !b.disabled; }, () => {
+    const b = document.getElementById(id);
+    b.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    setTimeout(() => b.click(), delai);
+  });
 }
 
 // Attend qu'une condition soit vraie (ex. modale ouverte) puis exécute cb
@@ -2397,8 +2414,41 @@ function smartPreparerExamen(nom) {
     document.getElementById("btnOuvrirModaleDemande")?.click();
     setTimeout(() => {
       const s = document.getElementById("searchExamen");
-      if (s) { s.value = nom; s.dispatchEvent(new Event("input", { bubbles: true })); s.focus(); }
+      if (s) {
+        s.value = nom; s.dispatchEvent(new Event("input", { bubbles: true })); s.focus();
+        smartChoisirExamen(nom);
+      }
     }, 120);
+  } });
+}
+// Ajoute l'examen à la demande si la correspondance est exacte (ou unique).
+// Le médecin garde la main : il valide lui-même la demande.
+function smartChoisirExamen(nom) {
+  const n = v => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const items = () => [...document.querySelectorAll("#resultatsExamens > .result-item")];
+  smartAttendre(() => items().length > 0, () => {
+    const l = items();
+    const exact = l.find(d => n(d.querySelector("strong")?.textContent) === n(nom));
+    const cible = exact || (l.length === 1 ? l[0] : null);
+    if (!cible) return;
+    const lib = cible.querySelector("strong")?.textContent || nom;
+    cible.click();
+    smartMessage(`Examen « ${lib} » ajouté à la demande : à valider par le médecin`);
+  }, 1500);
+}
+// Dépose un pré-remplissage du certificat puis ouvre l'onglet Certificats
+function smartCertificat(mentions) {
+  try { localStorage.setItem("certPrefill:" + patientId, JSON.stringify({ t: Date.now(), mentions })); }
+  catch (e) { smartMessage("Impossible de pré-remplir le certificat (stockage du navigateur indisponible)."); }
+  smartDocument("tab-cert", "Certificatmedicalf.html");
+}
+// Coche « Terminer l'hospitalisation » puis clique sur « Enregistrer la sortie »
+function smartTerminerHospitalisation() {
+  if (!window.confirm("Terminer l'hospitalisation de ce patient ?\n(la sortie est enregistrée ; la facturation et la clôture restent possibles)")) return;
+  smartAller("sortie", { focus: "chkTerminerHospi", apres: () => {
+    const c = document.getElementById("chkTerminerHospi");
+    if (c && !c.checked) c.click();
+    smartCliquer("btnValiderSortie", 250);
   } });
 }
 // Ouvre un onglet du module Documents
@@ -2636,7 +2686,7 @@ function smartCalculer(hosp, p) {
     add({ id: "admin-verif-id", sig: "0", tone: "warn", kind: "Identitovigilance", icone: "i-id",
       titre: "Identité non vérifiée",
       sub: "Aucune pièce d'identité contrôlée sur ce dossier",
-      cta: "Vérifier l'identité", run: () => smartAllerAdmin("btnAjouterVerification") });
+      cta: "Vérifier l'identité", run: () => smartAllerAdmin("btnAjouterVerification", () => document.getElementById("btnAjouterVerification")?.click()) });
   }
 
   // ---------- Admission / Orientation ----------
@@ -2806,7 +2856,7 @@ function smartCalculer(hosp, p) {
       cta: "Ouvrir les examens", run: () => smartAller("examens") });
   }
   if (exDemandes === 0 && motif) {
-    EXAMENS_SUGGERES.filter(r => r.re.test(motif)).slice(0, 2).forEach(sug => {
+    EXAMENS_SUGGERES.filter(r => r.re.test(motif)).slice(0, 3).forEach(sug => {
       add({ id: "exam-sug-" + sug.exam, sig: sug.exam, tone: "primary", kind: "Suggestion", icone: "i-scan",
         titre: `Examen possible : ${sug.exam}`, sub: `D'après le motif (${sug.raison}) · à valider par le médecin`,
         cta: "Préparer la demande",
@@ -2847,7 +2897,7 @@ function smartCalculer(hosp, p) {
   if (sType) {
     add({ id: "sortie-terminer", sig: sType, tone: "warn", kind: "Sortie", icone: "i-lock",
       titre: "Terminer l'hospitalisation", sub: `Sortie « ${sType === "autre" ? "autre" : sType} » enregistrée, hospitalisation encore ouverte`,
-      cta: "Ouvrir la sortie", run: () => smartAller("sortie") });
+      cta: "Terminer l'hospitalisation", run: () => smartTerminerHospitalisation() });
   }
   if (sType === "Retour à domicile") {
     add({ id: "docs-ordo", sig: "x", tone: "primary", kind: "Documents", icone: "i-file-text",
@@ -2857,8 +2907,8 @@ function smartCalculer(hosp, p) {
       titre: "Fiche conseils", sub: "Remettre les consignes au patient",
       cta: "Ouvrir les fiches", run: () => smartAller("documents", { apres: () => window.openDocsTab?.("tab-fiches", "fichesconseilf.html") }) });
     add({ id: "docs-certif", sig: "x", tone: "ok", kind: "Documents", icone: "i-file-text",
-      titre: "Certificat médical ?", sub: "Arrêt de travail, certificat de présence…",
-      cta: "Ouvrir les certificats", run: () => smartAller("documents", { apres: () => window.openDocsTab?.("tab-cert", "Certificatmedicalf.html") }) });
+      titre: "Certificat médical ?", sub: "Arrêt de travail, certificat de présence… (présence du jour pré-remplie)",
+      cta: "Créer un certificat pré-rempli", run: () => smartCertificat({ condition7: { v: "" } }) });
   }
   if (["Hospitalisation", "Transfert"].includes(sType)) {
     add({ id: "docs-lettre", sig: sType, tone: "primary", kind: "Documents", icone: "i-mail",
@@ -3058,8 +3108,8 @@ function smartCalculer(hosp, p) {
   }
   if (medFait && sType !== "Retour à domicile") {
     add({ id: "docs-certif-presence", sig: "x", tone: "ok", kind: "Documents", icone: "i-file-text",
-      titre: "Certificat de présence ?", sub: "Justificatif employeur, école ou assurance",
-      cta: "Ouvrir les certificats", run: () => smartDocument("tab-cert", "Certificatmedicalf.html") });
+      titre: "Certificat de présence ?", sub: "Justificatif employeur, école ou assurance (pré-rempli)",
+      cta: "Créer le certificat", run: () => smartCertificat({ condition7: { v: "" } }) });
   }
   if (sType === "Décès") {
     add({ id: "sortie-deces", sig: "x", tone: "late", kind: "Sortie", icone: "i-moon",
@@ -3087,12 +3137,78 @@ function smartCalculer(hosp, p) {
   if (sType && !hosp.hospitalisationTerminee) {
     add({ id: "sortie-facturer", sig: sType, tone: "ok", kind: "Sortie", icone: "i-euro",
       titre: "Facturer le passage", sub: "Sortie enregistrée : facturation avant clôture",
-      cta: "Ouvrir la facturation", run: () => smartAller("sortie", { focus: "btnFacturerSortie" }) });
+      cta: "Facturer", run: () => smartAller("sortie", { focus: "btnFacturerSortie", clic: "btnFacturerSortie" }) });
   }
   if (sType === "autre" && !txt(sortie.autre)) {
     add({ id: "sortie-autre", sig: "x", tone: "warn", kind: "Sortie", icone: "i-pen",
       titre: "Préciser le type de sortie", sub: "Sortie « autre » sans précision",
       cta: "Préciser", run: () => smartAller("sortie", { focus: "champAutreSortie" }) });
+  }
+
+  // =====================================================================
+  // ➕ ACTIONS RAPIDES SUPPLÉMENTAIRES
+  // Les certificats s'ouvrent pré-remplis (même principe que l'ordonnance).
+  // =====================================================================
+  const motifsTraumato = /entorse|fracture|luxation|traumat|chute|cheville|poignet|genou|[ée]paule|hanche|plaie|avp|accident/;
+  const sortieOuverte = !["Décès", "Hospitalisation", "Transfert"].includes(sType);
+  const ttSortieTxt = txt(sortie.traitementSortie);
+  let certSortie = null;
+  try { certSortie = ttSortieTxt ? DetectCert.analyser(ttSortieTxt) : null; } catch (e) { certSortie = null; }
+
+  // ---------- Certificats ----------
+  if (certSortie && certSortie.nb) {
+    add({ id: "n-cert-detecte", sig: Object.keys(certSortie.mentions).join(","), tone: "primary", kind: "Documents", icone: "i-file-text",
+      titre: "Certificat évoqué dans le traitement de sortie", sub: certSortie.resume.join(" · "),
+      cta: "Créer le certificat pré-rempli", run: () => smartCertificat(certSortie.mentions) });
+  }
+  if (age !== null && age >= 18 && age < 70 && medFait && sortieOuverte) {
+    add({ id: "n-cert-arret", sig: "x", tone: "ok", kind: "Documents", icone: "i-file-text",
+      titre: "Arrêt de travail ?", sub: "Certificat pré-rempli : présence du jour + absence travail (durée à saisir)",
+      cta: "Créer le certificat", run: () => smartCertificat({ condition5: { v: "" }, condition7: { v: "" } }) });
+  }
+  if (age !== null && age >= 3 && age < 18 && medFait && sortieOuverte) {
+    add({ id: "n-cert-scolaire", sig: "x", tone: "ok", kind: "Documents", icone: "i-file-text",
+      titre: "Certificat pour l'école", sub: "Pré-rempli : présence du jour + absence scolaire (durée à saisir)",
+      cta: "Créer le certificat", run: () => smartCertificat({ condition5: { v: "" }, condition7: { v: "" } }) });
+  }
+  if (age !== null && age < 26 && motifsTraumato.test(motifTexte) && medFait && sortieOuverte) {
+    add({ id: "n-cert-sport", sig: "x", tone: "ok", kind: "Documents", icone: "i-file-text",
+      titre: "Dispense de sport ?", sub: "Traumatisme : certificat de dispense pré-rempli (durée à saisir)",
+      cta: "Créer le certificat", run: () => smartCertificat({ condition3: { v: "" } }) });
+  }
+
+  // ---------- Ordonnance depuis le traitement de sortie ----------
+  if (sType === "Retour à domicile" && ttSortieTxt) {
+    add({ id: "n-ordo-depuis-sortie", sig: String(ttSortieTxt.length > 40 ? 40 : ttSortieTxt.length), tone: "primary", kind: "Documents", icone: "i-pill",
+      titre: "Créer l'ordonnance de sortie", sub: "Le traitement de sortie est rédigé : générer l'ordonnance pré-remplie",
+      cta: "Créer l'ordonnance", run: () => smartAller("sortie", { focus: "champTraitementSortie", apres: () => {
+        smartAttendre(() => document.querySelector("#sortieDocPanel .sdoc-btn.main:not([disabled])"),
+          () => document.querySelector("#sortieDocPanel .sdoc-btn.main:not([disabled])").click(), 5000);
+      } }) });
+  }
+
+  // ---------- Courriers et consignes ----------
+  if (sType === "Retour à domicile" && txt(p.medtraitant)) {
+    add({ id: "n-lettre-mt", sig: "x", tone: "primary", kind: "Documents", icone: "i-mail",
+      titre: "Courrier au médecin traitant", sub: "Informer le médecin traitant de ce passage aux urgences",
+      cta: "Ouvrir les lettres", run: () => smartDocument("tab-lettres", "lettres.html") });
+  }
+  if (/traumatisme cr[âa]nien|cr[âa]ne|(chute|coup).*t[êe]te|\btc\b/.test(motifTexte) && (medFait || sType === "Retour à domicile")) {
+    add({ id: "n-tc-conseils", sig: "x", tone: "primary", kind: "Documents", icone: "i-folder",
+      titre: "Consignes traumatisme crânien", sub: "Remettre la fiche de surveillance à domicile",
+      cta: "Ouvrir les fiches conseils", run: () => smartDocument("tab-fiches", "fichesconseilf.html") });
+  }
+
+  // ---------- Cohérence clinique ----------
+  if (age !== null && age < 3 && /fi[èe]vre|frisson|pyr[ée]x/.test(motifTexte)) {
+    add({ id: "n-nourrisson-fievre", sig: String(age), tone: "late", kind: "Pédiatrie", icone: "i-activity",
+      titre: "Nourrisson fébrile", sub: "Moins de 3 ans : constantes complètes et avis médical rapide",
+      cta: "Ouvrir les constantes", run: () => smartAller("constantes") });
+  }
+  if (exDemandes > 0 && /syncope|malaise|palpitation|perte de connaissance|lipothymie/.test(motifTexte) && age !== null && age >= 40 && !/ecg/i.test(JSON.stringify(exams))) {
+    add({ id: "n-ecg-manquant", sig: "x", tone: "warn", kind: "Examens", icone: "i-heart-pulse",
+      titre: "Malaise : pas d'ECG demandé", sub: "Des examens sont demandés mais aucun ECG malgré le motif",
+      cta: "Demander l'ECG", run: () => smartPreparerExamen("ECG") });
   }
 
   // ---------- Historique ----------
@@ -3581,6 +3697,9 @@ const DetectOrdo = (function () {
     return best;
   }
 
+  /* ---------- lignes qui relèvent d'un certificat (hors « arrêt », déjà géré) ---------- */
+  const CERT_RE = /(?<![a-z])dispense(?![a-z])|(?<![a-z])(?:absence|eviction)\s+(?:de\s+|d')?(?:l')?(?:la\s+)?(?:ecole|travail|scolaire|scolarite|lycee|college|classe)(?![a-z])|(?:aucune|pas\s+de|sans)\s+contre.?indication\s+(?:a\s+la\s+pratique|au\s|aux\s)|(?<![a-z])apte[^,;]{0,25}?classe\s+de|(?<![a-z])presence\s+(?:ce\s+jour|aujourd)/;
+
   /* ---------- analyse d'un segment ---------- */
   function analyserSegment(seg, index, ctx) {
     const ex = extraire(seg);
@@ -3613,6 +3732,15 @@ const DetectOrdo = (function () {
     const lexTouches = restants.map(r => motLex(r.n)).filter(k => k && LEX[k][1] !== "mot");
     const exact = phrase ? chercherNom(phrase, index) : null;
     const medExact = exact && exact.exact.length > 0;
+
+    if (!medExact && !lexTouches.length && CERT_RE.test(normLen(seg))) {
+      ligne.type = "note";
+      ligne.texte = construireNote(seg, out, ex);
+      ligne.section = "Certificat médical";
+      ligne.estOrdo = false;
+      ligne.docs.push("certificat");
+      return ligne;
+    }
 
     if (lexTouches.length && !medExact) {
       const cats = new Set(); lexTouches.forEach(k => cats.add(LEX[k][1]));
@@ -3775,6 +3903,96 @@ const DetectOrdo = (function () {
   }
 
   return { construireIndex, analyser, decouper, _dist: dist, _norm: normLen };
+})();
+
+/* ===================================================================
+   DETECTION DE CERTIFICAT — pré-remplissage du certificat médical
+   - lit « arrêt 5 jours », « dispense de sport 7 jours », « certificat de présence »…
+   - n'invente rien : une durée absente reste vide (le certificat la demande)
+   =================================================================== */
+const DetectCert = (function () {
+  "use strict";
+  const N = s => DetectOrdo._norm(s);
+  const LIB = {
+    1: "Apte à entrer en classe de", 2: "Aucune contre-indication à la pratique du", 3: "Dispense de sport",
+    4: "Dispense de piscine", 5: "Absence école / lycée / travail", 6: "Présence des parents / tuteurs", 7: "Présence ce jour à l'hôpital"
+  };
+  const NOMBRES = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11,
+    douze: 12, treize: 13, quatorze: 14, quinze: 15, vingt: 20, trente: 30 };
+  const RE_PLAGE = /\d+\s*(?:a|-|ou|\/)\s*\d+\s*(?:jours?|jrs?|j|semaines?|sem)(?![a-z])/;
+  const RE_NB = /(\d+)\s*(jours?|jrs?|j|semaines?|sem)(?![a-z])/;
+  const RE_MOT = /(?<![a-z])(une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|vingt|trente)\s+(jours?|semaines?)(?![a-z])/;
+
+  function duree(n) {                      // n normalisé -> { jours } | { ambigu } | null
+    if (RE_PLAGE.test(n)) return { ambigu: true };
+    let m = n.match(RE_NB);
+    if (m) { const k = parseInt(m[1], 10) * (/^s/.test(m[2]) ? 7 : 1); return k > 0 ? { jours: k } : null; }
+    m = n.match(RE_MOT);
+    if (m) return { jours: NOMBRES[m[1]] * (/^s/.test(m[2]) ? 7 : 1) };
+    return null;
+  }
+  function detecter(n) {                   // n normalisé -> numéros de mentions du certificat
+    const r = [];
+    if (/(?<![a-z])arret\s+(?:de\s+|du\s+|d')?(?:l')?(?:travail|ecole|scolaire|scolarite|lycee|college|classe|maladie)(?![a-z])|(?<![a-z])arret\s+\d/.test(n)
+      || /(?<![a-z])(?:absence|eviction)\s+(?:de\s+|d')?(?:l')?(?:la\s+)?(?:ecole|travail|scolaire|scolarite|lycee|college|classe)(?![a-z])/.test(n)) r.push(5);
+    if (/(?<![a-z])dispense(?![a-z])/.test(n)) {
+      if (/(?<![a-z])(sport|eps|education\s+physique|gym|gymnastique|activites?\s+physiques?)(?![a-z])/.test(n)) r.push(3);
+      if (/piscine|natation/.test(n)) r.push(4);
+    }
+    const parents = /(?<![a-z])(parents?|tuteurs?|mere|pere|representants?)(?![a-z])/.test(n);
+    if (parents && /(?<![a-z])presence|accompagn/.test(n)) r.push(6);
+    else if (/certificat\s+de\s+presence|(?<![a-z])presence\s+(?:ce\s+jour|aujourd)|(?<![a-z])present\s+ce\s+jour/.test(n)) r.push(7);
+    if (/(?<![a-z])apte[^,;]{0,25}?classe\s+de\s+\S/.test(n)) r.push(1);
+    if (/(?:aucune|pas\s+de|sans)\s+contre.?indication\s+(?:a\s+la\s+)?pratique\s+\S/.test(n)
+      || /(?:aucune|pas\s+de|sans)\s+contre.?indication\s+(?:au|aux)\s+\S/.test(n)) r.push(2);
+    return r;
+  }
+  function segments(texte) {
+    const brut = String(texte || "").split(/\r?\n|;|\s\+\s|,(?!\d)|\.\s+(?=[A-ZÀ-ÖØ-Þ])/).map(x => x.trim()).filter(Boolean);
+    const out = [];
+    brut.forEach(p => {                    // « 5 jours » seul complète le segment précédent
+      const n = N(p);
+      if (!detecter(n).length && out.length && /\d|jour|semaine/.test(n)) out[out.length - 1] += " " + p;
+      else out.push(p);
+    });
+    return out;
+  }
+  function apres(seg, n, re) {             // texte d'origine situé après le motif (N conserve les positions)
+    const m = n.match(re);
+    if (!m || !m[1]) return "";
+    return seg.slice(m.index + m[0].length - m[1].length).split(/\.\s+/)[0].replace(/[\s.]+$/, "").trim();
+  }
+
+  function analyser(texte) {
+    const mentions = {}, ambigus = new Set();
+    let dispenseFloue = false;
+    segments(texte).forEach(seg => {
+      const n = N(seg);
+      const conds = detecter(n);
+      if (/(?<![a-z])dispense(?![a-z])/.test(n) && !conds.includes(3) && !conds.includes(4)) dispenseFloue = true;
+      conds.forEach(c => {
+        let v = "";
+        if (c === 1) v = apres(seg, n, /classe\s+de\s+(.+)$/);
+        else if (c === 2) v = apres(seg, n, /pratique\s+(?:du\s+|de\s+la\s+|de\s+l'|des\s+|de\s+|d')?(.+)$/) || apres(seg, n, /contre.?indication\s+(?:au|aux)\s+(.+)$/);
+        else if (c >= 3 && c <= 6) {
+          const d = duree(n);
+          if (d && d.jours) v = String(d.jours); else if (d && d.ambigu) ambigus.add(c);
+        }
+        if (!mentions["condition" + c]) mentions["condition" + c] = { v };
+        else if (!mentions["condition" + c].v && v) mentions["condition" + c].v = v;
+      });
+    });
+    const aVerifier = [], resume = [];
+    for (let c = 1; c <= 7; c++) {
+      const m = mentions["condition" + c];
+      if (!m) continue;
+      if (c <= 6 && !m.v) aVerifier.push(LIB[c] + (ambigus.has(c) ? " (durée ambiguë)" : ""));
+      resume.push(LIB[c] + (m.v ? " : " + m.v + (c >= 3 && c <= 6 ? " j" : "") : ""));
+    }
+    if (dispenseFloue) aVerifier.push("Dispense : sport ou piscine à préciser");
+    return { mentions, aVerifier, resume, nb: Object.keys(mentions).length };
+  }
+  return { analyser, LIB };
 })();
 
 (function () {
@@ -3953,19 +4171,26 @@ const DetectOrdo = (function () {
       catch (e) { smartMessage("Impossible de transmettre l'ordonnance (stockage du navigateur indisponible)."); return; }
       smartDocument("tab-ordo", "Ordonnancierf.html");
     });
-    row1.append(btn); foot.append(row1);
+    if (items.length || (!analyse.docs.certificat && !analyse.docs.lettre && !analyse.docs.conseils)) { row1.append(btn); foot.append(row1); }
     if (aVerifier) foot.append(el("div", "sdoc-hint", aVerifier + " ligne(s) à vérifier ne seront PAS ajoutées tant qu'elles ne sont pas confirmées (ou ignorées)."));
     const autres = el("div", "row");
     const D = analyse.docs;
+    let cert = { nb: 0, mentions: {}, aVerifier: [], resume: [] };
+    try { cert = DetectCert.analyser(texte); } catch (err) { console.error("Détection de certificat :", err); }
     [["certificat", "Certificat médical", "tab-cert", "Certificatmedicalf.html"],
      ["lettre", "Courrier / lettre", "tab-lettres", "lettres.html"],
      ["conseils", "Fiche conseils", "tab-fiches", "fichesconseilf.html"]].forEach(([k, lib, tab, f]) => {
-      if (!D[k]) return;
-      const b = el("button", "sdoc-btn", lib); b.type = "button";
-      b.addEventListener("click", () => smartDocument(tab, f));
+      const preCert = k === "certificat" && cert.nb > 0;
+      if (!D[k] && !preCert) return;
+      const b = el("button", "sdoc-btn" + (preCert ? " main" : ""), preCert ? "Créer le certificat pré-rempli" : lib); b.type = "button";
+      b.addEventListener("click", () => preCert ? smartCertificat(cert.mentions) : smartDocument(tab, f));
       autres.append(b);
     });
     if (autres.childNodes.length) foot.append(autres);
+    if (cert.nb) {
+      foot.append(el("div", "sdoc-hint", "Certificat : " + cert.resume.join(" · ")));
+      if (cert.aVerifier.length) foot.append(el("div", "sdoc-hint", "À compléter dans le certificat : " + cert.aVerifier.join(" · ")));
+    }
     panneau.append(foot);
   }
 

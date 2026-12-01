@@ -67,7 +67,7 @@ select{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23586a7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 14px center;
 }
-input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0;cursor:pointer}
+input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;height:18px;margin:0;cursor:pointer}
 #createMsg{margin-top:12px;font-weight:600;color:var(--primary-d)}
 #createMsg:empty{display:none}
 
@@ -94,36 +94,138 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0
 .btn-ico{width:38px;min-height:38px;padding:0;border-radius:10px}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 
-/* ---------- TABLEAU ---------- */
-.table-card{padding:0;overflow:hidden}
-.table-wrapper{width:100%;max-height:72vh;overflow:auto;background:#fff}
-.pro-table{border-collapse:separate;border-spacing:0;min-width:2400px;width:max-content;font-size:14px}
-.pro-table th,.pro-table td{padding:12px 14px;border-bottom:1px solid var(--line-soft);text-align:center;white-space:nowrap}
-.pro-table th{
-  position:sticky;top:0;z-index:20;background:var(--field);
-  font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
-  border-bottom:1px solid var(--line);
-}
-.pro-table tbody tr:nth-child(even){background:#fafcfe}
-@media (hover:hover){.pro-table tbody tr:hover{background:var(--primary-soft);transition:background .15s}}
-.sticky-col{position:sticky !important;left:0;z-index:30 !important;min-width:220px;text-align:left !important;border-right:1px solid var(--line)}
-.pro-table td:first-child{position:sticky;left:0;z-index:10;min-width:220px;text-align:left;font-weight:600;background:#fff;border-right:1px solid var(--line)}
-.pro-table tbody tr:nth-child(even) td:first-child{background:#fafcfe}
-@media (hover:hover){.pro-table tbody tr:hover td:first-child{background:var(--primary-soft)}}
+/* ---------- UTILISATEURS ET DROITS (liste + panneau de droits) ---------- */
+.search-field{position:relative;flex:1;min-width:0}
+.search-field>.i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search-field input{padding-left:42px}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;font-size:12px;font-weight:700;line-height:1.2;color:var(--primary-d);background:var(--primary-soft);border-radius:999px;white-space:nowrap}
+.tag.late{color:var(--late);background:var(--late-soft)}
+.tag.warn{color:var(--warn);background:var(--warn-soft)}
+.link-btn{appearance:none;padding:7px 9px;font:600 13px/1 var(--font);color:var(--primary-d);background:transparent;border:0;border-radius:8px;cursor:pointer;touch-action:manipulation}
+.link-btn:focus-visible{outline:3px solid rgba(11,111,164,.4)}
+@media (hover:hover){.link-btn:hover{background:var(--primary-soft)}}
+.field-help{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
+input.invalid,select.invalid{border-color:var(--late);background:var(--late-soft)}
+.span-2{grid-column:1/-1}
+.modal.modal-lg{width:min(660px,100%)}
+.modal .form-grid .field{margin-bottom:0}
+kbd{padding:1px 6px;font:600 12px/1.4 var(--font);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px}
 
-.info-btn{
-  display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;
-  border:0;border-radius:50%;background:var(--primary-soft);color:var(--primary-d);
-  font-size:11px;font-weight:700;line-height:1;cursor:pointer;vertical-align:middle;text-transform:none;
-  transition:background .15s,color .15s;
+.users-layout{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:16px;align-items:start}
+.users-pane{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px;margin:0;padding:16px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+.users-toolbar{display:flex;gap:8px;align-items:center}
+.users-toolbar .btn-id{flex:none;min-height:48px}
+.users-toolbar .btn-ico{width:48px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;font:600 13px/1 var(--font);color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;cursor:pointer;touch-action:manipulation;transition:background .15s,color .15s,border-color .15s}
+.chip b{font-weight:700;opacity:.65}
+.chip.on{color:var(--primary-d);background:var(--primary-soft);border-color:#b5d6ea}
+.chip:focus-visible{outline:3px solid rgba(11,111,164,.4);outline-offset:2px}
+@media (hover:hover){.chip:not(.on):hover{background:var(--field);color:var(--ink)}}
+.list-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:0 2px}
+.ck-line{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.ck-line.muted{font-weight:500;color:var(--muted)}
+.list-sub{margin:-6px 2px 0;font-size:12px;color:var(--muted)}
+.list-sub:empty{display:none}
+.users-list{flex:1 1 auto;min-height:120px;overflow:auto;margin:0 -6px;padding:0 6px}
+.u-row{display:flex;align-items:center;gap:10px;margin-bottom:2px;padding:9px 10px;border:1px solid transparent;border-radius:12px;cursor:pointer;user-select:none;-webkit-user-select:none;outline:none}
+@media (hover:hover){.u-row:not(.sel):hover{background:var(--field)}}
+.u-row:focus-visible{box-shadow:inset 0 0 0 3px rgba(11,111,164,.4)}
+.u-row.sel{background:var(--primary-soft);border-color:#b5d6ea}
+.u-row.gone .u-main{opacity:.55}
+.u-row.gone .u-name{text-decoration:line-through}
+.u-ck{flex:none;width:20px;height:20px;display:grid;place-items:center;background:#fff;border:2px solid #b9c6d3;border-radius:6px;color:transparent;transition:background .12s,border-color .12s}
+.u-ck .i{width:14px;height:14px;stroke-width:3}
+.u-row.sel .u-ck{background:var(--primary);border-color:var(--primary);color:#fff}
+.u-av{flex:none;width:36px;height:36px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--primary-d);background:var(--primary-soft);border-radius:50%}
+.u-row.sel .u-av{background:#fff}
+.u-av.lg{width:52px;height:52px;font-size:17px}
+.u-av.multi{color:var(--primary);border-radius:16px}
+.u-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.u-name{overflow:hidden;font-size:14px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.u-mail{overflow:hidden;font-size:12px;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
+.u-side{flex:none;max-width:42%;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.u-badges{display:flex;align-items:center;gap:4px}
+.u-badges:empty{display:none}
+.u-badges .tag{padding:2px 8px;font-size:11px}
+.u-flag{display:inline-grid;color:#b36b00}
+.u-meta{font-size:12px;color:var(--muted);white-space:nowrap}
+
+.rights-pane{min-width:0}
+.rights-empty{padding:36px 24px;text-align:center}
+.rights-empty h2{margin-bottom:6px;font-size:19px;font-weight:700}
+.rights-empty p{color:var(--muted)}
+.rights-empty .tips{max-width:520px;margin:18px auto 0;padding:0;list-style:none;text-align:left;font-size:14px;color:var(--muted)}
+.rights-empty .tips li{margin-top:8px;padding-left:16px;position:relative}
+.rights-empty .tips li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--primary)}
+.rights-head{margin-bottom:12px}
+.rh-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.rh-id{flex:1;min-width:200px}
+.rh-id h2{font-size:20px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.rh-id p{margin-top:2px;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.rh-id .rh-hint{margin-top:6px;font-size:13px}
+.rh-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rh-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rh-remarque{margin-top:14px;padding:10px 12px;font-size:13px;font-weight:500;color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn-line);border-radius:12px}
+.rh-remarque .btn-id{margin-top:8px}
+.rights-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rights-tools .search-field{flex:1 1 240px}
+#rightsLegend{margin-top:10px}
+#rightsGroups{margin-top:4px}
+.rg{margin-top:12px;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:14px}
+.rg-head{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;background:var(--field);border-bottom:1px solid var(--line)}
+.rg.closed .rg-head{border-bottom:0}
+.rg.closed .rg-body{display:none}
+#rightsGroups.searching .rg.closed .rg-body{display:block}
+.rg-toggle{appearance:none;flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 10px;font:700 13px/1 var(--font);letter-spacing:.05em;text-align:left;text-transform:uppercase;color:var(--muted);background:transparent;border:0;border-radius:10px;cursor:pointer}
+.rg-toggle:focus-visible{outline:3px solid rgba(11,111,164,.4)}
+.rg-toggle .i{transition:transform .15s}
+.rg.closed .rg-toggle .i{transform:rotate(-90deg)}
+.rg-count{margin-left:auto;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--primary-d)}
+.rg-actions{display:flex;flex:none}
+.right-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line-soft);border-left:3px solid transparent;cursor:pointer;user-select:none;-webkit-user-select:none;outline:none}
+.right-row:last-child{border-bottom:0}
+@media (hover:hover){.right-row:not(.changed):hover{background:var(--field)}}
+.right-row:focus-visible{box-shadow:inset 0 0 0 3px rgba(11,111,164,.4)}
+.right-row.changed{background:var(--warn-soft);border-left-color:#e0a526}
+.sw{flex:none;position:relative;width:44px;height:26px;background:#c5d1dd;border-radius:999px;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(17,35,54,.3);transition:transform .15s}
+.right-row[data-state="all"] .sw{background:var(--primary)}
+.right-row[data-state="all"] .sw::after{transform:translateX(18px)}
+.right-row[data-state="mixed"] .sw{background:#d99a12}
+.right-row[data-state="mixed"] .sw::after{transform:translateX(9px)}
+.right-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.right-name{font-size:15px;font-weight:600}
+.right-name .tag{margin-left:6px;padding:2px 8px;font-size:11px}
+.right-info{font-size:13px;line-height:1.35;color:var(--muted)}
+.right-count{flex:none;font-size:13px;font-weight:700;color:var(--warn)}
+
+.save-bar{position:fixed;left:50%;bottom:calc(16px + var(--safe-b));transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:10px;width:min(720px,calc(100% - 32px));padding:12px 12px 12px 18px;color:#fff;background:var(--ink);border-radius:16px;box-shadow:0 16px 40px rgba(10,25,41,.35)}
+.save-bar .sb-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.save-bar strong{font-size:15px}
+.save-bar .sb-text span{font-size:13px;color:#c9d6e3}
+.save-bar .btn-id{min-height:44px}
+.save-bar .btn-id:not(.btn-id-v){color:#fff;background:transparent;border-color:rgba(255,255,255,.35)}
+@media (hover:hover){.save-bar .btn-id:not(.btn-id-v):hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.55);color:#fff}}
+.save-bar .btn-id:disabled{opacity:.6;cursor:wait}
+#vueUsers.pending{padding-bottom:120px}
+.copy-mode{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.copy-mode .ck-line{font-weight:500;align-items:flex-start}
+.copy-mode input{margin-top:2px;flex:none}
+.only-narrow{display:none !important}
+
+@media (max-width:960px){
+  .users-layout{grid-template-columns:minmax(0,1fr)}
+  .users-pane{position:static;max-height:none}
+  .users-list{max-height:55vh}
+  .only-narrow{display:inline-flex !important}
 }
-.info-btn:hover{background:var(--primary);color:#fff}
-.info-popup{
-  position:fixed;z-index:99999;max-width:280px;padding:12px 14px;display:none;text-align:left;
-  background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 12px 32px rgba(17,35,54,.18);font-size:14px;line-height:1.45;
+@media (max-width:520px){
+  .save-bar{flex-wrap:wrap}
+  .save-bar .sb-text{flex-basis:100%}
+  .save-bar .btn-id{flex:1}
+  .rh-actions .btn-id{flex:1 1 auto}
 }
-.info-popup.active{display:block}
 
 /* ---------- MODALES ---------- */
 .modal-overlay{
@@ -132,7 +234,7 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0
   background:rgba(10,25,41,.5);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
   animation:fade .15s ease-out;
 }
-#badgeModal{z-index:10000} #lireBadgeModal{z-index:10001} #editModal{z-index:10002} #sigModal{z-index:10003}
+#badgeModal{z-index:10000} #lireBadgeModal{z-index:10001} #editModal{z-index:10002} #sigModal{z-index:10003} #createModal{z-index:10002} #copyModal{z-index:10002}
 .modal{
   position:relative;width:min(480px,100%);max-height:100%;overflow-y:auto;
   padding:22px 24px 24px;background:#fff;border-radius:18px;
@@ -377,6 +479,9 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.4-8.4M18 5l3 3M15 8l2 2"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
 </svg>
 
 <!-- Loader verrouillant : visible dès le chargement, tant que l'identité n'est pas validée -->
@@ -456,127 +561,61 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0
 
   <div class="panel-body admin-vue on" id="vueUsers">
 
-    <section class="card-sec" id="creationBox">
-      <div class="card-title"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Créer un nouvel utilisateur</div>
-      <div class="form-grid">
-        <div class="field"><label for="newEmail">Email *</label><input type="email" id="newEmail" placeholder="prenom.nom@exemple.fr"></div>
-        <div class="field"><label for="newNom">Nom complet *</label><input type="text" id="newNom" placeholder="Nom complet *"></div>
-        <div class="field"><label for="newNom2">Nom *</label><input type="text" id="newNom2" placeholder="Nom *"></div>
-        <div class="field"><label for="newPrenom">Prénom *</label><input type="text" id="newPrenom" placeholder="Prénom *"></div>
-        <div class="field"><label for="newSpecialite">Spécialité</label><input type="text" id="newSpecialite" placeholder="Spécialité"></div>
-        <div class="field"><label for="newLieu">Lieu d'exercice</label><input type="text" id="newLieu" placeholder="Lieu d'exercice"></div>
-        <div class="field"><label for="newType">Type</label>
-          <select id="newType">
-            <option value="">-- Type --</option>
-            <option value="doc">Médecin</option>
-            <option value="infirmier">Infirmier</option>
-            <option value="AS">Aide Soignant</option>
-            <option value="Ambulancier">Ambulancier</option>
-            <option value="Int">Interne</option>
-            <option value="Ext">Externe</option>
-          </select>
+    <div class="users-layout">
+
+      <!-- LISTE DES UTILISATEURS -->
+      <aside class="card-sec users-pane" id="usersPane" aria-label="Liste des utilisateurs">
+        <div class="users-toolbar">
+          <div class="field search-field">
+            <svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="text" id="userSearch" placeholder="Rechercher…" autocomplete="off" aria-label="Rechercher un utilisateur">
+          </div>
+          <button type="button" id="refreshBtn" class="btn-id btn-ico" aria-label="Actualiser la liste" title="Actualiser la liste"><svg class="i sm" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          <button type="button" id="openCreateBtn" class="btn-id btn-id-v"><svg class="i sm" aria-hidden="true"><use href="#i-user-plus"/></svg> Nouveau</button>
         </div>
-      </div>
-      <div class="actions">
-        <button id="createUserBtn" class="btn-id btn-id-v"><svg class="i sm" aria-hidden="true"><use href="#i-plus"/></svg> Créer</button>
-      </div>
-      <div id="createMsg"></div>
-    </section>
+        <div class="chips" id="typeChips" role="group" aria-label="Filtrer par type"></div>
+        <div class="list-head">
+          <label class="ck-line"><input type="checkbox" id="selectAll"> <span id="selectAllLabel">Tout sélectionner</span></label>
+          <label class="ck-line muted"><input type="checkbox" id="showDeleted"> Comptes supprimés</label>
+        </div>
+        <div class="list-sub" id="listSub"></div>
+        <div class="users-list" id="usersList" role="listbox" aria-multiselectable="true" aria-label="Utilisateurs"></div>
+        <button type="button" id="gotoRights" class="btn-id btn-id-v only-narrow" hidden>Gérer les droits <svg class="i sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+      </aside>
 
-    <section class="card-sec table-card">
-  <div class="table-wrapper">
-  <table class="pro-table">
-    <thead>
-      <tr>
-        <th class="sticky-col">Nom</th>
-        <th>Email</th>
-        <th>Type</th>
-        <th>Spécialité</th>
-        <th>Lieu</th>
-        <th>Editer</th>
-        <th>Changer MDP</th>
-        <th>Suppression</th>
-        <th>Urgences</th>
-        <th>Tableau</th>
-        <th>App mobile</th>
-        <th>Appels patients</th>
-      
-        <th>Certificat</th>
-        <th>Facturation</th>
-        <th>Comptabilité</th>
-        <th>Fiche Urgences</th>
-        <th>Création accès patient aux documents</th>
-        <th>Fiche Patient</th>
-        <th>Fiches Conseil</th>
-        <th>Radiologie</th>
-        <th>Ordonnancier</th>
-        <th>Docs patients</th>
-        <th>Supp docs</th>
-        <th>Email patient</th>
-        <th>Fiche secours</th>
-        <th>Régulation SAMU</th>
-        <th>Déclenchements SMUR</th>
-        <th>Examens</th>
-        <th>Rapport Hospit</th>
-        <th>Médicaments</th>
-        <th>Actes</th>
-        <th>Ajouter patient</th>
-        <th>Cloture d'hospitalisation</th>
-        <th>Administration des avis</th>
-        <th>Administration des consultations</th>
-        <th>Calendrier</th>
-                <th>Créer des réunions</th>
+      <!-- DROITS D'ACCÈS -->
+      <section class="rights-pane" id="rightsPane" aria-label="Droits d'accès">
+        <div class="card-sec rights-empty" id="rightsEmpty">
+          <div class="state-ico info"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></div>
+          <h2>Droits d'accès</h2>
+          <p>Sélectionnez un utilisateur dans la liste pour voir et modifier ses droits.</p>
+          <ul class="tips">
+            <li><b>Plusieurs utilisateurs :</b> cochez-les, ou <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + clic, ou <kbd>Maj</kbd> + clic pour une plage.</li>
+            <li><b>Toute une équipe :</b> filtrez par type, puis « Tout sélectionner ».</li>
+            <li><b>Un nouvel arrivant :</b> copiez les droits d'un collègue.</li>
+          </ul>
+        </div>
 
-        <th>Accueil Consultations</th>
-        <th>Fcihe Consultation</th>
-        <th>Gestion des affectations</th>
-        <th>Messagerie Admin
-      
-<button
-    type="button"
-    class="info-btn"
-    data-info="Autorise l'envoi de messages aux utilisateurs via la messagerie GestUrg2."
-    onclick="showColumnInfo(this)">
-    i
-  </button>
-        </th>
-        <th>Admin Réclamations Patient</th>
-        <th>Admin système
-          <button
-    type="button"
-    class="info-btn"
-    data-info="Donne accès à l'administration du système (paramètres système, gestion des badges, envoie de message via la messagerie système, ...)"
-    onclick="showColumnInfo(this)">
-    i
-  </button>
-        </th>
-        <th>Admin RH
-          <button
-    type="button"
-    class="info-btn"
-    data-info="Donne accès à l'administration pour les RH (paramètres RH, envoie de message via la messagerie RH, ...)"
-    onclick="showColumnInfo(this)">
-    i
-  </button>
-        </th>
-        <th>Admin médical
-              <button
-    type="button"
-    class="info-btn"
-    data-info="Donne accès à l'administration médicale (paramètres médicaux, envoie de message via la messagerie médicale, ...)"
-    onclick="showColumnInfo(this)">
-    i
-  </button>
-        </th>
-                <th>Statistiques générales</th>
+        <div id="rightsContent" hidden>
+          <div class="card-sec rights-head" id="rightsHead"></div>
+          <div class="card-sec">
+            <div class="rights-tools">
+              <div class="field search-field">
+                <svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg>
+                <input type="text" id="rightSearch" placeholder="Filtrer les droits (ex : SAMU, docs, admin…)" autocomplete="off" aria-label="Filtrer les droits">
+              </div>
+              <button type="button" id="copyRightsBtn" class="btn-id btn-sm"><svg class="i sm" aria-hidden="true"><use href="#i-copy"/></svg> Copier depuis…</button>
+              <button type="button" id="clearRightsBtn" class="btn-id btn-sm btn-id-c"><svg class="i sm" aria-hidden="true"><use href="#i-x"/></svg> Tout retirer</button>
+              <button type="button" id="foldAllBtn" class="link-btn">Tout replier</button>
+            </div>
+            <p class="field-help" id="rightsLegend" hidden><b>Orange</b> : droit accordé à une partie seulement des utilisateurs sélectionnés. Un clic l'accorde à tous, un second le retire à tous.</p>
+            <div id="rightsGroups"></div>
+            <div class="msg-vide" id="rightsNone" hidden>Aucun droit ne correspond à cette recherche.</div>
+          </div>
+        </div>
+      </section>
 
-        <th>Admin (gestion des comptes)</th>
-      </tr>
-    </thead>
-    <tbody id="usersTable"></tbody>
-  </table>
-</div>
-    </section>
+    </div>
   </div>
 
 <!-- COMPTES GÉNÉRAUX DE MESSAGERIE -->
@@ -607,6 +646,72 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0
     <div id="aList"></div>
   </div></div>
 
+<!-- MODALE CRÉATION UTILISATEUR -->
+<div id="createModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+  <div class="modal modal-lg">
+    <button class="modal-x" type="button" id="createFermerX" aria-label="Fermer"><svg class="i sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h3 id="createTitle"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg> Nouvel utilisateur</h3>
+    <form id="createForm" novalidate autocomplete="off">
+      <div class="form-grid">
+        <div class="field"><label for="newPrenom">Prénom *</label><input type="text" id="newPrenom" placeholder="Prénom"></div>
+        <div class="field"><label for="newNom2">Nom *</label><input type="text" id="newNom2" placeholder="Nom"></div>
+        <div class="field span-2">
+          <label for="newEmail">E-mail *</label>
+          <input type="email" id="newEmail" placeholder="prenom.nom@exemple.fr" autocomplete="off">
+          <p class="field-help">Les identifiants de connexion seront envoyés à cette adresse.</p>
+        </div>
+        <div class="field span-2">
+          <label for="newNom">Nom complet (affiché dans GestUrg2) *</label>
+          <input type="text" id="newNom" placeholder="Prénom Nom (modifiable)">
+        </div>
+        <div class="field">
+          <label for="newType">Type</label>
+          <select id="newType">
+            <option value="">-- Type --</option>
+            <option value="doc">Médecin</option>
+            <option value="infirmier">Infirmier</option>
+            <option value="AS">Aide Soignant</option>
+            <option value="Ambulancier">Ambulancier</option>
+            <option value="Int">Interne</option>
+            <option value="Ext">Externe</option>
+          </select>
+        </div>
+        <div class="field"><label for="newSpecialite">Spécialité</label><input type="text" id="newSpecialite" placeholder="Spécialité"></div>
+        <div class="field span-2"><label for="newLieu">Lieu d'exercice</label><input type="text" id="newLieu" placeholder="Lieu d'exercice"></div>
+        <div class="field span-2">
+          <label for="newModele">Droits de départ</label>
+          <select id="newModele"></select>
+          <p class="field-help" id="newModeleInfo"></p>
+        </div>
+      </div>
+      <p class="field-help" style="margin-top:14px">Un mot de passe temporaire est généré et envoyé par e-mail. L'utilisateur devra le changer à sa première connexion.</p>
+      <div class="modal-actions">
+        <button type="button" id="createAnnuler" class="btn-id">Annuler</button>
+        <button type="submit" id="createUserBtn" class="btn-id btn-id-v"><svg class="i sm" aria-hidden="true"><use href="#i-plus"/></svg> Créer le compte</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODALE COPIE DE DROITS -->
+<div id="copyModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
+  <div class="modal modal-lg">
+    <button class="modal-x" type="button" id="copyFermerX" aria-label="Fermer"><svg class="i sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h3 id="copyTitle"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg> Copier les droits d'un utilisateur</h3>
+    <p class="field-help" style="margin:0 0 12px">Choisissez l'utilisateur qui sert de modèle. Rien n'est enregistré tout de suite : vous validerez les changements ensuite.</p>
+    <div class="field search-field"><svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" id="copySearch" placeholder="Rechercher un modèle…" autocomplete="off" aria-label="Rechercher un modèle"></div>
+    <div class="msg-pick" id="copyList"></div>
+    <div class="copy-mode" role="radiogroup" aria-label="Mode de copie">
+      <label class="ck-line"><input type="radio" name="copyMode" value="remplacer" checked> <span>Remplacer les droits des utilisateurs sélectionnés par ceux du modèle</span></label>
+      <label class="ck-line"><input type="radio" name="copyMode" value="ajouter"> <span>Ajouter seulement les droits du modèle (sans rien retirer)</span></label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="copyAnnuler" class="btn-id">Annuler</button>
+      <button type="button" id="copyAppliquer" class="btn-id btn-id-v" disabled><svg class="i sm" aria-hidden="true"><use href="#i-check"/></svg> Appliquer</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODALE ÉDITION UTILISATEUR -->
 <div id="editModal" class="modal-overlay">
   <div class="modal">
@@ -622,6 +727,7 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0
         <option value="doc">Médecin</option>
         <option value="infirmier">Infirmier</option>
         <option value="AS">Aide Soignant</option>
+        <option value="Ambulancier">Ambulancier</option>
         <option value="Int">Interne</option>
         <option value="Ext">Externe</option>
       </select>
@@ -719,10 +825,16 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0
       <div id="creationProgressBar" class="creation-progress-bar"></div>
     </div>
     <div id="creationLoaderPercent" class="creation-loader-percent">0 %</div>
+    <button type="button" id="creationLoaderClose" class="btn-id btn-sm" style="margin-top:16px" hidden>Fermer</button>
   </div>
 </div>
+<!-- BARRE DES MODIFICATIONS EN ATTENTE -->
+<div id="saveBar" class="save-bar" role="region" aria-label="Modifications de droits en attente" hidden>
+  <div class="sb-text"><strong id="sbTitle"></strong><span id="sbSub"></span></div>
+  <button type="button" id="sbCancel" class="btn-id"><svg class="i sm" aria-hidden="true"><use href="#i-x"/></svg> Annuler</button>
+  <button type="button" id="sbSave" class="btn-id btn-id-v"><svg class="i sm" aria-hidden="true"><use href="#i-save"/></svg> Enregistrer</button>
+</div>
 </div><!-- /#content -->
-<div id="columnInfoPopup" class="info-popup"></div>
 
 <script type="module">
   emailjs.init("CZapZCcxYfJ8-acLS"); // clé publique par défaut, remplacée si multi-comptes
@@ -752,7 +864,8 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;margin:0
       serverTimestamp,
       arrayUnion,
       arrayRemove,
-      deleteField
+      deleteField,
+      writeBatch
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1041,7 +1154,7 @@ const msgAdmin = (() => {
     { id: "admin-medical", nom: "Administration médicale", icon: "🏥", page: "adminmed" },
     { id: "rh", nom: "Ressources Humaines", icon: "🗂️", page: "adminrh" }
   ];
-  const TYPES = { doc: "Médecin", infirmier: "Infirmier", AS: "Aide Soignant", Int: "Interne", Ext: "Externe" };
+  const TYPES = { doc: "Médecin", infirmier: "Infirmier", AS: "Aide Soignant", Int: "Interne", Ext: "Externe", Ambulancier: "Ambulancier" };
   const $ = id => document.getElementById(id);
   const esc = t => { const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; };
   const toast = (m, err) => afficherBulle(m, err ? "error" : "success");
@@ -1565,54 +1678,6 @@ async function envoyerMailResetEmailJS(email, nom, motDePasseTemp) {
     throw err;
   }
 }
-// Efface la remarque signalée à l'initialisation du compte (une fois corrigée)
-window.remarqueTraitee = async (uid) => {
-  try {
-    await updateDoc(doc(db, "medecins", uid), { remarqueInitialisation: deleteField() });
-    afficherBulle("✅ Remarque marquée comme traitée", "success");
-    chargerUtilisateurs();
-  } catch (err) {
-    console.error(err);
-    afficherBulle("❌ Erreur lors de la mise à jour", "error");
-  }
-};
-
-window.marquerSuppression = async (uid, email) => {
-  const confirmation = confirm(`Voulez-vous marquer le compte de ${email} comme supprimé ?`);
-  if (!confirmation) return;
-
-  try {
-    const ref = doc(db, "medecins", uid);
-    await updateDoc(ref, { supprime: true });
-    afficherBulle(`✅ Compte marqué comme supprimé pour ${email}`, "success");
-    chargerUtilisateurs();
-  } catch (err) {
-    console.error(err);
-    afficherBulle(`❌ Erreur lors de la suppression`, "error");
-  }
-};
-
-// Annuler la suppression
-window.annulerSuppression = async (uid, email) => {
-  const confirmation = confirm(`Voulez-vous annuler la suppression pour ${email} ?`);
-  if (!confirmation) return;
-
-  try {
-    const ref = doc(db, "medecins", uid);
-    await updateDoc(ref, { supprime: false });
-    afficherBulle(`✅ Suppression annulée pour ${email}`, "success");
-    chargerUtilisateurs();
-  } catch (err) {
-    console.error(err);
-    afficherBulle("❌ Erreur lors de l'annulation", "error");
-  }
-};
-
-
-
-
-
-
 // ✅ Sauvegarde des modifications
 document.getElementById("saveEditBtn").addEventListener("click", async () => {
   const id = document.getElementById("editUserId").value;
@@ -1640,137 +1705,694 @@ document.getElementById("saveEditBtn").addEventListener("click", async () => {
 });
 
 
-    async function chargerUtilisateurs() {
-      afficherLoader();
-      const snapshot = await getDocs(collection(db, "medecins"));
-      const tbody = document.getElementById("usersTable");
-      tbody.innerHTML = "";
+// ==================================================================
+// 👥 UTILISATEURS ET DROITS
+// Liste filtrable + sélection multiple + panneau de droits par groupes.
+// Les droits sont stockés dans medecins/{uid}.pages.{clé} (booléen).
+// ==================================================================
 
-      snapshot.forEach(docSnap => {
-        const data = docSnap.data();
-        const id = docSnap.id;
-        const pages = data.pages || {};
+// Pour gérer une nouvelle page : ajouter une ligne dans le bon groupe.
+// k = clé Firestore · l = libellé · i = description (facultatif) · s = droit sensible
+const GROUPES_DROITS = [
+  { id: "urgences", titre: "Urgences et accueil", droits: [
+    { k: "urgences", l: "Urgences" },
+    { k: "regulation", l: "Tableau" },
+    { k: "fichemobile", l: "App mobile" },
+    { k: "bureau", l: "Appels patients" },
+    { k: "fiche", l: "Fiche Urgences" },
+    { k: "ajouterpatient", l: "Ajouter patient" },
+    { k: "cloture", l: "Clôture d'hospitalisation" },
+    { k: "rapporthospitalisation", l: "Rapport Hospit" }
+  ] },
+  { id: "patient", titre: "Dossier patient", droits: [
+    { k: "fichepatient", l: "Fiche Patient" },
+    { k: "fichesconseil", l: "Fiches Conseil" },
+    { k: "docs", l: "Docs patients" },
+    { k: "suprdocs", l: "Supp docs", s: true },
+    { k: "mailto", l: "Email patient" },
+    { k: "creerAccesPatient", l: "Création accès patient aux documents" },
+    { k: "récupérationfichesecours", l: "Fiche secours" }
+  ] },
+  { id: "prescriptions", titre: "Prescriptions et actes", droits: [
+    { k: "prescriptionexamens", l: "Examens" },
+    { k: "medsurgences", l: "Médicaments" },
+    { k: "actes", l: "Actes" },
+    { k: "Ordonnancier", l: "Ordonnancier" },
+    { k: "Certificatmedical", l: "Certificat" },
+    { k: "gestionnaireradiologie", l: "Radiologie" }
+  ] },
+  { id: "samu", titre: "SAMU / SMUR", droits: [
+    { k: "regulationSAMU", l: "Régulation SAMU" },
+    { k: "declenchementsSAMU", l: "Déclenchements SMUR" }
+  ] },
+  { id: "consultations", titre: "Consultations et agenda", droits: [
+    { k: "accueilconsultations", l: "Accueil Consultations" },
+    { k: "ficheconsultation", l: "Fiche Consultation" },
+    { k: "rdvadmin", l: "Administration des consultations" },
+    { k: "Calendrier", l: "Calendrier" },
+    { k: "creerRDV", l: "Créer des réunions" },
+    { k: "affectations", l: "Gestion des affectations" }
+  ] },
+  { id: "gestion", titre: "Facturation et gestion", droits: [
+    { k: "Facturation", l: "Facturation" },
+    { k: "comptabilite", l: "Comptabilité" },
+    { k: "Statistiques", l: "Statistiques générales" },
+    { k: "adminavis", l: "Administration des avis" },
+    { k: "reclamations", l: "Admin Réclamations Patient" }
+  ] },
+  { id: "administration", titre: "Administration", droits: [
+    { k: "messagerieadministration", l: "Messagerie Admin", s: true,
+      i: "Autorise l'envoi de messages aux utilisateurs via la messagerie GestUrg2." },
+    { k: "adminsysteme", l: "Admin système", s: true,
+      i: "Donne accès à l'administration du système (paramètres système, gestion des badges, envoi de message via la messagerie système, ...)" },
+    { k: "adminrh", l: "Admin RH", s: true,
+      i: "Donne accès à l'administration pour les RH (paramètres RH, envoi de message via la messagerie RH, ...)" },
+    { k: "adminmed", l: "Admin médical", s: true,
+      i: "Donne accès à l'administration médicale (paramètres médicaux, envoi de message via la messagerie médicale, ...)" },
+    { k: "admin", l: "Admin (gestion des comptes)", s: true,
+      i: "Donne accès à cette page : création des utilisateurs et attribution des droits." }
+  ] }
+];
+const DROITS = GROUPES_DROITS.flatMap(g => g.droits.map(d => ({ ...d, g: g.id })));
+const CLES_DROITS = DROITS.map(d => d.k);
+const LIBELLE_DROIT = Object.fromEntries(DROITS.map(d => [d.k, d.l]));
+const TYPES_LABEL = { doc: "Médecin", infirmier: "Infirmier", AS: "Aide-soignant", Ambulancier: "Ambulancier", Int: "Interne", Ext: "Externe" };
+// Le droit « admin » n'est jamais copié automatiquement à la création d'un compte
+const DROIT_NON_COPIE = "admin";
 
-        // Remarque saisie par l'utilisateur à l'initialisation de son compte (texte libre : on échappe)
-        const remarqueInit = String(data.remarqueInitialisation || "")
-          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// ---------- Petits utilitaires ----------
+const $id = (id) => document.getElementById(id);
+const escHtml = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const normaliser = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const s = (n) => (n > 1 ? "s" : "");
 
-        const tr = document.createElement("tr");
-tr.innerHTML = `
-  <td>${data.nom || ""}${remarqueInit ? `
-    <div style="margin-top:6px;max-width:300px;white-space:normal;font-size:12px;font-weight:500;color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn-line);border-radius:10px;padding:8px 10px">
-      ⚠️ À corriger (signalé par l'utilisateur) : ${remarqueInit}
-      <div style="margin-top:6px"><button class="btn-id btn-sm" onclick="remarqueTraitee('${id}')">${ICO("check")} Traité</button></div>
-    </div>` : ""}</td>
-  <td>${data.email || ""}</td>
-  <td>${data.type || ""}</td>
-  <td>${data.specialite || ""}</td>
-  <td>${data.lieu || ""}</td>
-  <td>
-    <button class="editBtn btn-id btn-sm btn-ico"
-      data-id="${id}"
-      data-nom="${data.nom || ""}"
-      data-email="${data.email || ""}"
-      data-specialite="${data.specialite || ""}"
-      data-lieu="${data.lieu || ""}"
-      data-type="${data.type || ""}"
-      aria-label="Modifier" title="Modifier">${ICO("pen")}</button>
-  </td>
-  <td>
-    <button class="btn-id btn-sm" onclick="demanderChangement('${id}')">${ICO("refresh")} Demander un changement</button>
-  </td>
+// ---------- État ----------
+let utilisateurs = [];            // [{ id, ...données Firestore }]
+let selection = new Set();        // ids sélectionnés
+let ancre = null;                 // dernier id cliqué (sélection par plage)
+let pending = {};                 // modifications en attente : clé du droit -> true | false
+let filtreType = "";              // "" = tous · "__aucun" = sans type · sinon valeur du type
+let recherche = "";
+let voirSupprimes = false;
+let rechercheDroit = "";
+let enregistrementEnCours = false;
+const groupesReplies = new Set();
 
-<td>
-  ${
-    data.supprime
-    ? `<button class="btn-id btn-sm btn-ok"
-        onclick="annulerSuppression('${id}','${data.email}')">
-        ${ICO("check")} Annuler
-      </button>`
-    : `<button class="btn-id btn-sm btn-id-c"
-        onclick="marquerSuppression('${id}','${data.email}')">
-        ${ICO("trash")} Supprimer
-      </button>`
+const parId = (id) => utilisateurs.find(u => u.id === id);
+const selectionnes = () => utilisateurs.filter(u => selection.has(u.id));
+const aDroit = (u, k) => !!(u.pages && u.pages[k] === true);
+const nbPending = () => Object.keys(pending).length;
+const nomAffiche = (u) => u.nom || [u.prenom, u.nom2].filter(Boolean).join(" ") || u.email || "(sans nom)";
+const libelleType = (u) => TYPES_LABEL[u.type] || u.type || "";
+const trierUtilisateurs = () => utilisateurs.sort((a, b) => nomAffiche(a).localeCompare(nomAffiche(b), "fr", { sensitivity: "base" }));
+const initiales = (u) => {
+  const mots = (u.prenom && u.nom2) ? [u.prenom, u.nom2] : nomAffiche(u).split(/\s+/);
+  const lettres = mots.map(m => (m.match(/[\p{L}\p{N}]/u) || [""])[0]).filter(Boolean).slice(0, 2).join("");
+  return (lettres || "?").toUpperCase();
+};
+
+// ---------- Chargement ----------
+async function chargerUtilisateurs() {
+  afficherLoader();
+  try {
+    const snapshot = await getDocs(collection(db, "medecins"));
+    utilisateurs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    trierUtilisateurs();
+    selection = new Set([...selection].filter(id => parId(id)));
+    if (ancre && !parId(ancre)) ancre = null;
+    normaliserPending();
+    renderTout();
+  } catch (err) {
+    console.error("Erreur chargement des utilisateurs :", err);
+    afficherBulle("❌ Impossible de charger les utilisateurs", "error");
+  } finally {
+    masquerLoader();
   }
-</td>
+}
 
+function renderTout() {
+  renderChips();
+  renderListe();
+  renderDroits();
+}
 
-      
-  <td><input type="checkbox" ${pages.urgences ? "checked" : ""} onchange="toggleAccess('${id}', 'urgences', this.checked)"></td>
-    <td><input type="checkbox" ${pages.regulation ? "checked" : ""} onchange="toggleAccess('${id}', 'regulation', this.checked)"></td>
-
-    <td><input type="checkbox" ${pages.fichemobile ? "checked" : ""} onchange="toggleAccess('${id}', 'fichemobile', this.checked)"></td>
-<td>
-  <input type="checkbox"
-    ${pages.bureau ? "checked" : ""}
-    onchange="toggleAccess('${id}', 'bureau', this.checked)">
-</td>
-
-  <td><input type="checkbox" ${pages.Certificatmedical ? "checked" : ""} onchange="toggleAccess('${id}', 'Certificatmedical', this.checked)"></td>
-  <td><input type="checkbox" ${pages.Facturation ? "checked" : ""} onchange="toggleAccess('${id}', 'Facturation', this.checked)"></td>
-    <td><input type="checkbox" ${pages.comptabilite ? "checked" : ""} onchange="toggleAccess('${id}', 'comptabilite', this.checked)"></td>
-
-  <td><input type="checkbox" ${pages.fiche ? "checked" : ""} onchange="toggleAccess('${id}', 'fiche', this.checked)"></td>
-    <td><input type="checkbox" ${pages.creerAccesPatient ? "checked" : ""} onchange="toggleAccess('${id}', 'creerAccesPatient', this.checked)"></td>
-
-  
-    <td><input type="checkbox" ${pages.fichepatient ? "checked" : ""} onchange="toggleAccess('${id}', 'fichepatient', this.checked)"></td>
-
-  <td><input type="checkbox" ${pages.fichesconseil ? "checked" : ""} onchange="toggleAccess('${id}', 'fichesconseil', this.checked)"></td>
-  <td><input type="checkbox" ${pages.gestionnaireradiologie ? "checked" : ""} onchange="toggleAccess('${id}', 'gestionnaireradiologie', this.checked)"></td>
-  <td><input type="checkbox" ${pages.Ordonnancier ? "checked" : ""} onchange="toggleAccess('${id}', 'Ordonnancier', this.checked)"></td>
-  <td><input type="checkbox" ${pages.docs ? "checked" : ""} onchange="toggleAccess('${id}', 'docs', this.checked)"></td>
-  <td><input type="checkbox" ${pages.suprdocs ? "checked" : ""} onchange="toggleAccess('${id}', 'suprdocs', this.checked)"></td>
-  <td><input type="checkbox" ${pages.mailto ? "checked" : ""} onchange="toggleAccess('${id}', 'mailto', this.checked)"></td>
-    <td><input type="checkbox" ${pages.récupérationfichesecours ? "checked" : ""} onchange="toggleAccess('${id}', 'récupérationfichesecours', this.checked)"></td>
-
-    <td><input type="checkbox" ${pages.regulationSAMU ? "checked" : ""} onchange="toggleAccess('${id}', 'regulationSAMU', this.checked)"></td>
-    <td><input type="checkbox" ${pages.declenchementsSAMU ? "checked" : ""} onchange="toggleAccess('${id}', 'declenchementsSAMU', this.checked)"></td>
-
-  <td><input type="checkbox" ${pages.prescriptionexamens ? "checked" : ""} onchange="toggleAccess('${id}', 'prescriptionexamens', this.checked)"></td>
-  <td><input type="checkbox" ${pages.rapporthospitalisation ? "checked" : ""} onchange="toggleAccess('${id}', 'rapporthospitalisation', this.checked)"></td>
-<td><input type="checkbox" ${pages.medsurgences ? "checked" : ""} onchange="toggleAccess('${id}', 'medsurgences', this.checked)"></td>
-<td><input type="checkbox" ${pages.actes ? "checked" : ""} onchange="toggleAccess('${id}', 'actes', this.checked)"></td>
-  <td><input type="checkbox" ${pages.ajouterpatient ? "checked" : ""} onchange="toggleAccess('${id}', 'ajouterpatient', this.checked)"></td>
-          <td><input type="checkbox" ${pages.cloture ? "checked" : ""} onchange="toggleAccess('${id}', 'cloture', this.checked)"></td>
-    <td><input type="checkbox" ${pages.adminavis ? "checked" : ""} onchange="toggleAccess('${id}', 'adminavis', this.checked)"></td>
-        <td><input type="checkbox" ${pages.rdvadmin ? "checked" : ""} onchange="toggleAccess('${id}', 'rdvadmin', this.checked)"></td>
-        <td><input type="checkbox" ${pages.Calendrier ? "checked" : ""} onchange="toggleAccess('${id}', 'Calendrier', this.checked)"></td>
-        <td><input type="checkbox" ${pages.creerRDV ? "checked" : ""} onchange="toggleAccess('${id}', 'creerRDV', this.checked)"></td>
-                <td><input type="checkbox" ${pages.accueilconsultations ? "checked" : ""} onchange="toggleAccess('${id}', 'accueilconsultations', this.checked)"></td>
-
-    <td><input type="checkbox" ${pages.ficheconsultation ? "checked" : ""} onchange="toggleAccess('${id}', 'ficheconsultation', this.checked)"></td>
-    <td><input type="checkbox" ${pages.affectations ? "checked" : ""} onchange="toggleAccess('${id}', 'affectations', this.checked)"></td>
-
-    <td><input type="checkbox" ${pages.messagerieadministration ? "checked" : ""} onchange="toggleAccess('${id}', 'messagerieadministration', this.checked)"></td>
-  <td><input type="checkbox" ${pages.reclamations ? "checked" : ""} onchange="toggleAccess('${id}', 'reclamations', this.checked)"></td>
-
-    <td><input type="checkbox" ${pages.adminsysteme ? "checked" : ""} onchange="toggleAccess('${id}', 'adminsysteme', this.checked)"></td>
-    <td><input type="checkbox" ${pages.adminrh ? "checked" : ""} onchange="toggleAccess('${id}', 'adminrh', this.checked)"></td>
-    <td><input type="checkbox" ${pages.adminmed ? "checked" : ""} onchange="toggleAccess('${id}', 'adminmed', this.checked)"></td>
-  <td><input type="checkbox" ${pages.Statistiques ? "checked" : ""} onchange="toggleAccess('${id}', 'Statistiques', this.checked)"></td>
-
-  <td><input type="checkbox" ${pages.admin ? "checked" : ""} onchange="toggleAccess('${id}', 'admin', this.checked)"></td>
-  
-`;
-
-tbody.appendChild(tr);
-
-      });
-		tbody.querySelectorAll(".editBtn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const id = btn.dataset.id;
-    const nom = btn.dataset.nom;
-    const email = btn.dataset.email;
-    const specialite = btn.dataset.specialite;
-    const lieu = btn.dataset.lieu;
-    const type = btn.dataset.type;
-    ouvrirModale(id, nom, email, specialite, lieu, type);
+// ---------- Liste (colonne de gauche) ----------
+function utilisateursVisibles() {
+  const mots = normaliser(recherche).split(/\s+/).filter(Boolean);
+  return utilisateurs.filter(u => {
+    if (u.supprime && !voirSupprimes) return false;
+    if (filtreType && (u.type || "__aucun") !== filtreType) return false;
+    if (!mots.length) return true;
+    const texte = normaliser([u.nom, u.nom2, u.prenom, u.email, u.specialite, u.lieu].join(" "));
+    return mots.every(m => texte.includes(m));
   });
+}
+
+function renderChips() {
+  const base = utilisateurs.filter(u => voirSupprimes || !u.supprime);
+  const compte = {};
+  base.forEach(u => { const t = u.type || "__aucun"; compte[t] = (compte[t] || 0) + 1; });
+  const ordre = [
+    ...Object.keys(TYPES_LABEL),
+    ...Object.keys(compte).filter(t => t !== "__aucun" && !(t in TYPES_LABEL)),
+    "__aucun"
+  ];
+  const puces = [{ v: "", l: "Tous", n: base.length }]
+    .concat(ordre.filter(t => compte[t]).map(t => ({ v: t, l: t === "__aucun" ? "Sans type" : (TYPES_LABEL[t] || t), n: compte[t] })));
+  if (filtreType && !puces.some(p => p.v === filtreType)) filtreType = "";
+  $id("typeChips").innerHTML = puces.map(p =>
+    `<button type="button" class="chip${p.v === filtreType ? " on" : ""}" data-type="${escHtml(p.v)}" aria-pressed="${p.v === filtreType}">${escHtml(p.l)}<b>${p.n}</b></button>`
+  ).join("");
+}
+
+function ligneHtml(u) {
+  const sel = selection.has(u.id);
+  const nb = DROITS.filter(d => aDroit(u, d.k)).length;
+  const badges = [
+    u.remarqueInitialisation ? `<span class="u-flag" title="Remarque à traiter">${ICO("warn")}</span>` : "",
+    u.supprime ? `<span class="tag late">Supprimé</span>` : (aDroit(u, "admin") ? `<span class="tag warn">Admin</span>` : "")
+  ].join("");
+  const meta = [libelleType(u), `${nb}/${DROITS.length}`].filter(Boolean).join(" · ");
+  return `<div class="u-row${sel ? " sel" : ""}${u.supprime ? " gone" : ""}" role="option" aria-selected="${sel}" tabindex="0" data-id="${escHtml(u.id)}">
+    <span class="u-ck" aria-hidden="true">${ICO("check")}</span>
+    <span class="u-av" aria-hidden="true">${escHtml(initiales(u))}</span>
+    <span class="u-main"><span class="u-name">${escHtml(nomAffiche(u))}</span><span class="u-mail">${escHtml(u.email || "")}</span></span>
+    <span class="u-side"><span class="u-badges">${badges}</span><span class="u-meta" title="Droits accordés">${escHtml(meta)}</span></span>
+  </div>`;
+}
+
+function renderListe() {
+  const visibles = utilisateursVisibles();
+  const zone = $id("usersList");
+  const haut = zone.scrollTop;
+  zone.innerHTML = visibles.map(ligneHtml).join("") || `<div class="msg-vide">Aucun utilisateur ne correspond.</div>`;
+  zone.scrollTop = haut;
+  majEnteteListe(visibles);
+}
+
+function majEnteteListe(visibles = utilisateursVisibles()) {
+  const ids = visibles.map(u => u.id);
+  const nbVisiblesSel = ids.filter(id => selection.has(id)).length;
+  const caseTout = $id("selectAll");
+  caseTout.checked = ids.length > 0 && nbVisiblesSel === ids.length;
+  caseTout.indeterminate = nbVisiblesSel > 0 && nbVisiblesSel < ids.length;
+  caseTout.disabled = ids.length === 0;
+  $id("selectAllLabel").textContent = nbVisiblesSel > 0
+    ? `${nbVisiblesSel} sur ${ids.length} sélectionné${s(nbVisiblesSel)}`
+    : `Tout sélectionner (${ids.length})`;
+  const masques = selection.size - nbVisiblesSel;
+  $id("listSub").textContent = masques > 0 ? `+ ${masques} sélectionné${s(masques)} masqué${s(masques)} par le filtre` : "";
+  $id("gotoRights").hidden = selection.size === 0;
+}
+
+// Met à jour les lignes sans reconstruire la liste (garde le défilement et le focus)
+function majLignesSelection() {
+  $id("usersList").querySelectorAll(".u-row").forEach(r => {
+    const sel = selection.has(r.dataset.id);
+    r.classList.toggle("sel", sel);
+    r.setAttribute("aria-selected", String(sel));
+  });
+  majEnteteListe();
+}
+
+// ---------- Sélection ----------
+function changerSelection(modifier, nouvelleAncre) {
+  if (nbPending() && !confirm("Des modifications de droits ne sont pas enregistrées. Les abandonner ?")) return false;
+  modifier();
+  pending = {};
+  if (nouvelleAncre !== undefined) ancre = nouvelleAncre;
+  majLignesSelection();
+  renderDroits();
+  return true;
+}
+
+function selectionnerSeul(id) {
+  if (selection.size === 1 && selection.has(id)) { ancre = id; return; }
+  const ok = changerSelection(() => { selection = new Set([id]); }, id);
+  if (ok && window.matchMedia("(max-width: 960px)").matches) {
+    $id("rightsPane").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function basculerSelection(id) {
+  changerSelection(() => { selection.has(id) ? selection.delete(id) : selection.add(id); }, id);
+}
+
+function selectionPlage(deId, aId) {
+  const ids = utilisateursVisibles().map(u => u.id);
+  const i = ids.indexOf(deId), j = ids.indexOf(aId);
+  if (i < 0 || j < 0) { basculerSelection(aId); return; }
+  const [debut, fin] = i < j ? [i, j] : [j, i];
+  changerSelection(() => { ids.slice(debut, fin + 1).forEach(id => selection.add(id)); });
+}
+
+$id("usersList").addEventListener("click", (e) => {
+  const ligne = e.target.closest(".u-row");
+  if (!ligne) return;
+  const id = ligne.dataset.id;
+  if (e.shiftKey && ancre && parId(ancre)) selectionPlage(ancre, id);
+  else if (e.target.closest(".u-ck") || e.ctrlKey || e.metaKey) basculerSelection(id);
+  else selectionnerSeul(id);
 });
 
-masquerLoader();
+$id("usersList").addEventListener("keydown", (e) => {
+  const ligne = e.target.closest(".u-row");
+  if (!ligne || e.target !== ligne) return;
+  const id = ligne.dataset.id;
+  if (e.key === " ") { e.preventDefault(); basculerSelection(id); }
+  else if (e.key === "Enter") { e.preventDefault(); selectionnerSeul(id); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const voisine = e.key === "ArrowDown" ? ligne.nextElementSibling : ligne.previousElementSibling;
+    if (voisine && voisine.classList.contains("u-row")) voisine.focus();
+  }
+});
+
+$id("selectAll").addEventListener("change", (e) => {
+  const ids = utilisateursVisibles().map(u => u.id);
+  const cocher = e.target.checked;
+  const ok = changerSelection(() => { ids.forEach(id => cocher ? selection.add(id) : selection.delete(id)); });
+  if (!ok) majEnteteListe();
+});
+
+$id("userSearch").addEventListener("input", (e) => { recherche = e.target.value; renderListe(); });
+$id("typeChips").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  filtreType = b.dataset.type;
+  renderChips();
+  renderListe();
+});
+$id("showDeleted").addEventListener("change", (e) => { voirSupprimes = e.target.checked; renderChips(); renderListe(); });
+$id("refreshBtn").addEventListener("click", () => chargerUtilisateurs());
+$id("gotoRights").addEventListener("click", () => $id("rightsPane").scrollIntoView({ behavior: "smooth", block: "start" }));
+
+// ---------- Droits : calcul de l'état ----------
+const nbAvecDroit = (k, sel) => sel.reduce((n, u) => n + (aDroit(u, k) ? 1 : 0), 0);
+const etatDe = (n, total) => (n === 0 ? "none" : n === total ? "all" : "mixed");
+// Nombre d'utilisateurs sélectionnés qui auront ce droit une fois les modifications en attente appliquées
+const compteDroit = (k, sel) => (k in pending ? (pending[k] ? sel.length : 0) : nbAvecDroit(k, sel));
+
+// Fixe la valeur cible d'un droit pour toute la sélection (ou annule la modification si rien ne change)
+function fixerDroit(k, cible, sel = selectionnes()) {
+  const n = nbAvecDroit(k, sel);
+  const inchange = cible ? n === sel.length : n === 0;
+  if (inchange) delete pending[k]; else pending[k] = cible;
+}
+
+function basculerDroit(k) {
+  const sel = selectionnes();
+  if (!sel.length) return;
+  const etat = etatDe(compteDroit(k, sel), sel.length);
+  fixerDroit(k, etat !== "all", sel);   // aucun ou partiel -> tous · tous -> aucun
+  majDroitsUI();
+}
+
+function normaliserPending() {
+  const sel = selectionnes();
+  if (!sel.length) { pending = {}; return; }
+  Object.keys(pending).forEach(k => {
+    const n = nbAvecDroit(k, sel);
+    if (pending[k] ? n === sel.length : n === 0) delete pending[k];
+  });
+}
+
+function resumeChangements(sel = selectionnes()) {
+  const accordes = [], retires = [];
+  for (const [k, cible] of Object.entries(pending)) {
+    const n = nbAvecDroit(k, sel);
+    if (cible && n < sel.length) accordes.push(k);
+    if (!cible && n > 0) retires.push(k);
+  }
+  const concernes = sel.filter(u => Object.entries(pending).some(([k, c]) => aDroit(u, k) !== c));
+  return { accordes, retires, concernes };
+}
+
+// ---------- Droits : affichage (colonne de droite) ----------
+function renderDroits() {
+  const sel = selectionnes();
+  $id("rightsEmpty").hidden = sel.length > 0;
+  $id("rightsContent").hidden = sel.length === 0;
+  if (!sel.length) { majBarre(); return; }
+  renderEntete(sel);
+  $id("rightsLegend").hidden = sel.length < 2;
+  $id("rightsGroups").innerHTML = GROUPES_DROITS.map(groupeHtml).join("");
+  $id("foldAllBtn").textContent = groupesReplies.size === GROUPES_DROITS.length ? "Tout déplier" : "Tout replier";
+  appliquerFiltreDroits();
+  majDroitsUI();
+}
+
+function groupeHtml(g) {
+  const ferme = groupesReplies.has(g.id);
+  return `<section class="rg${ferme ? " closed" : ""}" data-group="${g.id}">
+    <header class="rg-head">
+      <button type="button" class="rg-toggle" aria-expanded="${!ferme}">${ICO("chevron")}<span>${escHtml(g.titre)}</span><span class="rg-count"></span></button>
+      <div class="rg-actions">
+        <button type="button" class="link-btn" data-act="tout" title="Accorder tous les droits de ce groupe">Tout</button>
+        <button type="button" class="link-btn" data-act="aucun" title="Retirer tous les droits de ce groupe">Aucun</button>
+      </div>
+    </header>
+    <div class="rg-body">${g.droits.map(droitHtml).join("")}</div>
+  </section>`;
+}
+
+function droitHtml(d) {
+  return `<div class="right-row" role="checkbox" aria-checked="false" tabindex="0" data-key="${escHtml(d.k)}">
+    <span class="sw" aria-hidden="true"></span>
+    <span class="right-text">
+      <span class="right-name">${escHtml(d.l)}${d.s ? `<span class="tag warn" title="Droit sensible">Sensible</span>` : ""}</span>
+      ${d.i ? `<span class="right-info">${escHtml(d.i)}</span>` : ""}
+    </span>
+    <span class="right-count"></span>
+  </div>`;
+}
+
+function renderEntete(sel) {
+  const zone = $id("rightsHead");
+  if (sel.length === 1) {
+    const u = sel[0];
+    const tags = [libelleType(u), u.specialite, u.lieu].filter(Boolean).map(t => `<span class="tag">${escHtml(t)}</span>`).join("");
+    zone.innerHTML = `<div class="rh-top">
+        <span class="u-av lg" aria-hidden="true">${escHtml(initiales(u))}</span>
+        <div class="rh-id">
+          <h2>${escHtml(nomAffiche(u))}</h2>
+          <p>${escHtml(u.email || "")}</p>
+          <div class="rh-tags">${tags}${u.supprime ? `<span class="tag late">Compte supprimé</span>` : ""}</div>
+        </div>
+        <div class="rh-actions">
+          <button type="button" class="btn-id btn-sm" data-act="edit">${ICO("pen")} Modifier</button>
+          <button type="button" class="btn-id btn-sm" data-act="mdp" title="Impose à l'utilisateur de choisir un nouveau mot de passe à sa prochaine connexion">${ICO("key")} Changement de mot de passe</button>
+          ${u.supprime
+            ? `<button type="button" class="btn-id btn-sm btn-ok" data-act="restaurer">${ICO("check")} Annuler la suppression</button>`
+            : `<button type="button" class="btn-id btn-sm btn-id-c" data-act="supprimer">${ICO("trash")} Supprimer</button>`}
+        </div>
+      </div>
+      ${u.remarqueInitialisation ? `<div class="rh-remarque">⚠️ <b>À corriger (signalé par l'utilisateur) :</b> ${escHtml(u.remarqueInitialisation)}
+        <div><button type="button" class="btn-id btn-sm" data-act="remarque">${ICO("check")} Traité</button></div></div>` : ""}`;
+    return;
+  }
+  const noms = sel.slice(0, 4).map(nomAffiche);
+  const reste = sel.length - noms.length;
+  const nbSupprimes = sel.filter(u => u.supprime).length;
+  zone.innerHTML = `<div class="rh-top">
+      <span class="u-av lg multi" aria-hidden="true">${ICO("users", "i lg")}</span>
+      <div class="rh-id">
+        <h2>${sel.length} utilisateurs sélectionnés</h2>
+        <p>${noms.map(escHtml).join(", ")}${reste > 0 ? ` et ${reste} autre${s(reste)}` : ""}</p>
+        <p class="rh-hint">Les changements de droits s'appliquent à tous les utilisateurs sélectionnés.</p>
+      </div>
+      <div class="rh-actions">
+        <button type="button" class="btn-id btn-sm" data-act="mdp" title="Impose à chacun de choisir un nouveau mot de passe à sa prochaine connexion">${ICO("key")} Changement de mot de passe</button>
+        ${sel.length - nbSupprimes > 0 ? `<button type="button" class="btn-id btn-sm btn-id-c" data-act="supprimer">${ICO("trash")} Supprimer</button>` : ""}
+        ${nbSupprimes > 0 ? `<button type="button" class="btn-id btn-sm btn-ok" data-act="restaurer">${ICO("check")} Annuler la suppression</button>` : ""}
+        <button type="button" class="btn-id btn-sm" data-act="deselect">${ICO("x")} Désélectionner</button>
+      </div>
+    </div>`;
+}
+
+// Met à jour interrupteurs, compteurs et barre d'enregistrement sans reconstruire le panneau
+function majDroitsUI() {
+  const sel = selectionnes(), n = sel.length;
+  document.querySelectorAll("#rightsGroups .right-row").forEach(ligne => {
+    const k = ligne.dataset.key, c = compteDroit(k, sel), etat = etatDe(c, n);
+    ligne.dataset.state = etat;
+    ligne.setAttribute("aria-checked", etat === "all" ? "true" : etat === "none" ? "false" : "mixed");
+    ligne.classList.toggle("changed", k in pending);
+    ligne.querySelector(".right-count").textContent = n > 1 && etat === "mixed" ? `${c}/${n}` : "";
+  });
+  GROUPES_DROITS.forEach(g => {
+    const section = document.querySelector(`#rightsGroups .rg[data-group="${g.id}"]`);
+    if (!section) return;
+    let tous = 0, partiels = 0;
+    g.droits.forEach(d => {
+      const etat = etatDe(compteDroit(d.k, sel), n);
+      if (etat === "all") tous++; else if (etat === "mixed") partiels++;
+    });
+    section.querySelector(".rg-count").textContent = `${tous}/${g.droits.length}` + (partiels ? ` · ${partiels} partiel${s(partiels)}` : "");
+  });
+  majBarre();
+}
+
+function majBarre() {
+  const { accordes, retires, concernes } = resumeChangements();
+  const nb = accordes.length + retires.length;
+  $id("saveBar").hidden = nb === 0;
+  $id("vueUsers").classList.toggle("pending", nb > 0);
+  if (!nb) return;
+  $id("sbTitle").textContent = `${nb} modification${s(nb)} en attente`;
+  const parties = [];
+  if (accordes.length) parties.push(`+${accordes.length} accordé${s(accordes.length)}`);
+  if (retires.length) parties.push(`−${retires.length} retiré${s(retires.length)}`);
+  parties.push(`${concernes.length} utilisateur${s(concernes.length)}`);
+  $id("sbSub").textContent = parties.join(" · ");
+}
+
+function appliquerFiltreDroits() {
+  const mots = normaliser(rechercheDroit).split(/\s+/).filter(Boolean);
+  const conteneur = $id("rightsGroups");
+  conteneur.classList.toggle("searching", mots.length > 0);
+  conteneur.querySelectorAll(".rg").forEach(section => {
+    const g = GROUPES_DROITS.find(x => x.id === section.dataset.group);
+    let visibles = 0;
+    section.querySelectorAll(".right-row").forEach(ligne => {
+      const d = DROITS.find(x => x.k === ligne.dataset.key);
+      const texte = normaliser(`${d.l} ${d.i || ""} ${g.titre} ${d.s ? "sensible" : ""}`);
+      const ok = mots.every(m => texte.includes(m));
+      ligne.hidden = !ok;
+      if (ok) visibles++;
+    });
+    section.hidden = visibles === 0;
+  });
+  $id("rightsNone").hidden = !(mots.length && !conteneur.querySelector(".rg:not([hidden])"));
+}
+
+const droitVisible = (k) => {
+  const ligne = document.querySelector(`#rightsGroups .right-row[data-key="${CSS.escape(k)}"]`);
+  return !!ligne && !ligne.hidden;
+};
+
+function replierGroupe(section, ferme) {
+  section.classList.toggle("closed", ferme);
+  ferme ? groupesReplies.add(section.dataset.group) : groupesReplies.delete(section.dataset.group);
+  section.querySelector(".rg-toggle").setAttribute("aria-expanded", String(!ferme));
+}
+
+$id("rightsGroups").addEventListener("click", (e) => {
+  const action = e.target.closest("[data-act]");
+  if (action) {
+    const section = action.closest(".rg");
+    const g = GROUPES_DROITS.find(x => x.id === section.dataset.group);
+    const sel = selectionnes();
+    g.droits.forEach(d => { if (droitVisible(d.k)) fixerDroit(d.k, action.dataset.act === "tout", sel); });
+    majDroitsUI();
+    return;
+  }
+  const entete = e.target.closest(".rg-toggle");
+  if (entete) { const section = entete.closest(".rg"); replierGroupe(section, !section.classList.contains("closed")); return; }
+  const ligne = e.target.closest(".right-row");
+  if (ligne) basculerDroit(ligne.dataset.key);
+});
+
+$id("rightsGroups").addEventListener("keydown", (e) => {
+  if (e.key !== " " && e.key !== "Enter") return;
+  const ligne = e.target.closest(".right-row");
+  if (!ligne || e.target !== ligne) return;
+  e.preventDefault();
+  basculerDroit(ligne.dataset.key);
+});
+
+$id("rightSearch").addEventListener("input", (e) => { rechercheDroit = e.target.value; appliquerFiltreDroits(); });
+
+$id("foldAllBtn").addEventListener("click", () => {
+  const toutFerme = GROUPES_DROITS.every(g => groupesReplies.has(g.id));
+  document.querySelectorAll("#rightsGroups .rg").forEach(section => replierGroupe(section, !toutFerme));
+  $id("foldAllBtn").textContent = toutFerme ? "Tout replier" : "Tout déplier";
+});
+
+$id("clearRightsBtn").addEventListener("click", () => {
+  const sel = selectionnes();
+  CLES_DROITS.forEach(k => fixerDroit(k, false, sel));
+  majDroitsUI();
+});
+
+// ---------- Entête du panneau : actions sur le(s) compte(s) ----------
+$id("rightsHead").addEventListener("click", (e) => {
+  const bouton = e.target.closest("[data-act]");
+  if (!bouton) return;
+  const sel = selectionnes();
+  switch (bouton.dataset.act) {
+    case "edit": {
+      const u = sel[0];
+      if (u) ouvrirModale(u.id, u.nom || "", u.email || "", u.specialite || "", u.lieu || "", u.type || "");
+      break;
     }
+    case "mdp": demanderChangementMulti(sel.map(u => u.id)); break;
+    case "supprimer": changerSuppression(sel.filter(u => !u.supprime).map(u => u.id), true); break;
+    case "restaurer": changerSuppression(sel.filter(u => u.supprime).map(u => u.id), false); break;
+    case "remarque": if (sel[0]) remarqueTraitee(sel[0].id); break;
+    case "deselect": changerSelection(() => { selection.clear(); }); break;
+  }
+});
+
+// ---------- Enregistrement des droits ----------
+// Écriture par lots (400 comptes max par lot) : chaque droit est modifié individuellement
+// (pages.<clé>), sans réécrire toute la map, donc sans écraser les changements faits ailleurs.
+async function ecrireParLots(operations) {
+  for (let i = 0; i < operations.length; i += 400) {
+    const lot = writeBatch(db);
+    operations.slice(i, i + 400).forEach(op => lot.update(doc(db, "medecins", op.id), op.data));
+    await lot.commit();
+  }
+}
+
+async function enregistrerDroits() {
+  if (enregistrementEnCours) return;
+  const sel = selectionnes();
+  const { accordes, retires, concernes } = resumeChangements(sel);
+  if (!accordes.length && !retires.length) { pending = {}; majDroitsUI(); return; }
+
+  const moi = auth.currentUser && auth.currentUser.uid;
+  if (retires.includes("admin") && sel.some(u => u.id === moi && aDroit(u, "admin"))) {
+    afficherBulle("❌ Vous ne pouvez pas vous retirer le droit « Admin » : vous perdriez l'accès à cette page. Retirez-vous de la sélection.", "alerte");
+    return;
+  }
+
+  const accordeAdmin = accordes.includes("admin");
+  if (sel.length > 1 || accordeAdmin) {
+    const lignes = [`Appliquer ces modifications à ${concernes.length} utilisateur${s(concernes.length)} ?`];
+    if (accordes.length) lignes.push("", "Accorder : " + accordes.map(k => LIBELLE_DROIT[k] || k).join(", "));
+    if (retires.length) lignes.push("", "Retirer : " + retires.map(k => LIBELLE_DROIT[k] || k).join(", "));
+    if (accordeAdmin) lignes.push("", "⚠ Le droit « Admin (gestion des comptes) » donne accès à cette page et à tous les comptes.");
+    if (!confirm(lignes.join("\n"))) return;
+  }
+
+  const operations = concernes.map(u => {
+    const data = {};
+    for (const [k, cible] of Object.entries(pending)) if (aDroit(u, k) !== cible) data[`pages.${k}`] = cible;
+    return { id: u.id, data };
+  });
+
+  enregistrementEnCours = true;
+  $id("sbSave").disabled = true;
+  $id("sbCancel").disabled = true;
+  try {
+    await ecrireParLots(operations);
+    concernes.forEach(u => {
+      u.pages = { ...(u.pages || {}) };
+      for (const [k, cible] of Object.entries(pending)) u.pages[k] = cible;
+    });
+    pending = {};
+    afficherBulle(`✅ Droits mis à jour pour ${concernes.length} utilisateur${s(concernes.length)}`, "success");
+    renderListe();
+    renderDroits();
+  } catch (err) {
+    console.error("Erreur enregistrement des droits :", err);
+    afficherBulle("❌ Erreur lors de l'enregistrement des droits", "error");
+    chargerUtilisateurs();   // un lot a pu passer : on se resynchronise avec la base
+  } finally {
+    enregistrementEnCours = false;
+    $id("sbSave").disabled = false;
+    $id("sbCancel").disabled = false;
+  }
+}
+
+$id("sbSave").addEventListener("click", enregistrerDroits);
+$id("sbCancel").addEventListener("click", () => { pending = {}; majDroitsUI(); });
+
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && nbPending() && !$id("saveBar").hidden) {
+    e.preventDefault();
+    enregistrerDroits();
+  }
+});
+window.addEventListener("beforeunload", (e) => {
+  if (nbPending()) { e.preventDefault(); e.returnValue = ""; }
+});
+
+// ---------- Copier les droits d'un utilisateur ----------
+let modeleChoisi = null;
+
+function ouvrirCopie() {
+  if (!selectionnes().length) return;
+  modeleChoisi = null;
+  $id("copySearch").value = "";
+  $id("copyAppliquer").disabled = true;
+  document.querySelector('input[name="copyMode"][value="remplacer"]').checked = true;
+  renderListeModeles();
+  $id("copyModal").style.display = "flex";
+  setTimeout(() => $id("copySearch").focus({ preventScroll: true }), 50);
+}
+function fermerCopie() { $id("copyModal").style.display = "none"; }
+
+function renderListeModeles() {
+  const mots = normaliser($id("copySearch").value).split(/\s+/).filter(Boolean);
+  const liste = utilisateurs.filter(u => !u.supprime && mots.every(m => normaliser(`${nomAffiche(u)} ${u.email || ""}`).includes(m)));
+  $id("copyList").innerHTML = liste.map(u => {
+    const nb = DROITS.filter(d => aDroit(u, d.k)).length;
+    return `<label><input type="radio" name="copyUser" value="${escHtml(u.id)}"${u.id === modeleChoisi ? " checked" : ""}><span>${escHtml(nomAffiche(u))} <small>${escHtml(libelleType(u))}${libelleType(u) ? " · " : ""}${nb} droit${s(nb)}</small></span></label>`;
+  }).join("") || '<div class="msg-vide">Aucun utilisateur.</div>';
+}
+
+$id("copyRightsBtn").addEventListener("click", ouvrirCopie);
+$id("copySearch").addEventListener("input", renderListeModeles);
+$id("copyList").addEventListener("change", (e) => {
+  if (e.target.name === "copyUser") { modeleChoisi = e.target.value; $id("copyAppliquer").disabled = false; }
+});
+$id("copyFermerX").addEventListener("click", fermerCopie);
+$id("copyAnnuler").addEventListener("click", fermerCopie);
+$id("copyAppliquer").addEventListener("click", () => {
+  const modele = parId(modeleChoisi);
+  if (!modele) return;
+  const mode = document.querySelector('input[name="copyMode"]:checked').value;
+  const sel = selectionnes();
+  CLES_DROITS.forEach(k => {
+    const cible = aDroit(modele, k);
+    if (mode === "ajouter" && !cible) return;
+    fixerDroit(k, cible, sel);
+  });
+  fermerCopie();
+  majDroitsUI();
+});
+
+// ---------- Actions sur les comptes (une ou plusieurs personnes) ----------
+async function changerSuppression(ids, supprime) {
+  if (!ids.length) return;
+  const noms = ids.map(id => nomAffiche(parId(id)));
+  const liste = noms.slice(0, 10).join("\n") + (ids.length > 10 ? `\n… et ${ids.length - 10} autre${s(ids.length - 10)}` : "");
+  const question = supprime
+    ? (ids.length === 1 ? `Voulez-vous marquer le compte de ${noms[0]} comme supprimé ?` : `Voulez-vous marquer ${ids.length} comptes comme supprimés ?\n\n${liste}`)
+    : (ids.length === 1 ? `Voulez-vous annuler la suppression du compte de ${noms[0]} ?` : `Voulez-vous annuler la suppression de ${ids.length} comptes ?\n\n${liste}`);
+  if (supprime && auth.currentUser && ids.includes(auth.currentUser.uid)) {
+    afficherBulle("❌ Vous ne pouvez pas supprimer votre propre compte. Retirez-vous de la sélection.", "alerte");
+    return;
+  }
+  if (!confirm(question)) return;
+  try {
+    await ecrireParLots(ids.map(id => ({ id, data: { supprime } })));
+    ids.forEach(id => { const u = parId(id); if (u) u.supprime = supprime; });
+    afficherBulle(supprime
+      ? `✅ ${ids.length} compte${s(ids.length)} marqué${s(ids.length)} comme supprimé${s(ids.length)}`
+      : `✅ Suppression annulée pour ${ids.length} compte${s(ids.length)}`, "success");
+    renderTout();
+  } catch (err) {
+    console.error(err);
+    afficherBulle("❌ Erreur lors de la mise à jour des comptes", "error");
+  }
+}
+
+// Efface la remarque signalée à l'initialisation du compte (une fois corrigée)
+window.remarqueTraitee = async (uid) => {
+  try {
+    await updateDoc(doc(db, "medecins", uid), { remarqueInitialisation: deleteField() });
+    const u = parId(uid);
+    if (u) delete u.remarqueInitialisation;
+    afficherBulle("✅ Remarque marquée comme traitée", "success");
+    renderTout();
+  } catch (err) {
+    console.error(err);
+    afficherBulle("❌ Erreur lors de la mise à jour", "error");
+  }
+};
 
 
 window.afficherLoader = function() {
@@ -1809,38 +2431,6 @@ window.masquerLoader = function() {
 };
 
 
-    // 🔁 Met à jour l'accès à une page pour un utilisateur
-
-window.toggleAccess = async (uid, page, hasAccess) => {
-  try {
-    const ref = doc(db, "medecins", uid);
-
-    // Récupération du document actuel
-    const snapshot = await getDoc(ref);
-    if (!snapshot.exists()) {
-      afficherBulle("❌ Utilisateur introuvable", "error");
-      return;
-    }
-
-    // Récupération des pages existantes
-    const currentPages = snapshot.data().pages || {};
-
-    // Mise à jour de LA clé
-    const updatedPages = {
-      ...currentPages,
-      [page]: hasAccess
-    };
-
-    // Envoi dans Firestore
-    await updateDoc(ref, { pages: updatedPages });
-
-    afficherBulle("🔄 Accès mis à jour", "success");
-  } catch (err) {
-    console.error(err);
-    afficherBulle("❌ Erreur lors de la mise à jour", "error");
-  }
-};
-
     // ❌ Supprime un utilisateur (Firestore uniquement ici)
     window.supprimerUtilisateur = async (uid, email) => {
       const confirmation = confirm(`Voulez-vous vraiment supprimer le compte de ${email} ?`);
@@ -1864,444 +2454,261 @@ import {
   sendPasswordResetEmail,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-document.getElementById("createUserBtn").addEventListener("click", async () => {
+// ==================================================================
+// ➕ CRÉATION D'UN UTILISATEUR (modale)
+// ==================================================================
+let creationEnCours = false;
+let nomCompletManuel = false;
 
-  const email = newEmail.value.trim();
-  const nom = newNom.value.trim();
-  const nom2 = newNom2.value.trim();
-  const prenom = newPrenom.value.trim();
-  const specialite = newSpecialite.value.trim();
-  const lieu = newLieu.value.trim();
-  const type = newType.value;
+// Mot de passe temporaire : 12 caractères tirés avec crypto.getRandomValues
+// (alphabet sans caractères ambigus, sans symbole gênant pour le HTML du mail)
+function genererMotDePasseTemp() {
+  const tirage = (n) => {
+    const a = new Uint32Array(1);
+    const limite = Math.floor(0x100000000 / n) * n;
+    do { crypto.getRandomValues(a); } while (a[0] >= limite);
+    return a[0] % n;
+  };
+  const MAJ = "ABCDEFGHJKLMNPQRSTUVWXYZ", MIN = "abcdefghijkmnopqrstuvwxyz", CHI = "23456789";
+  const un = (alphabet) => alphabet[tirage(alphabet.length)];
+  const car = [un(MAJ), un(MIN), un(CHI)];
+  while (car.length < 11) car.push(un(MAJ + MIN + CHI));
+  for (let i = car.length - 1; i > 0; i--) {
+    const j = tirage(i + 1);
+    [car[i], car[j]] = [car[j], car[i]];
+  }
+  return car.join("") + "!";
+}
 
+// Droits qui seraient copiés depuis un utilisateur modèle (tous sauf « admin »)
+const droitsCopiables = (modele) => Object.entries((modele && modele.pages) || {})
+  .filter(([k, v]) => v === true && k !== DROIT_NON_COPIE).map(([k]) => k);
 
-  // ==========================================
-  // VALIDATION
-  // ==========================================
-
-  if (!email || !nom) {
-    afficherBulle(
-      "Veuillez remplir les champs obligatoires",
-      "alerte"
-    );
+function majInfoModele() {
+  const zone = $id("newModeleInfo");
+  const modele = parId($id("newModele").value);
+  if (!modele) {
+    zone.textContent = "Le compte sera créé sans aucun droit. Vous pourrez les attribuer juste après.";
     return;
   }
+  const cles = droitsCopiables(modele);
+  const sensibles = DROITS.filter(d => d.s && cles.includes(d.k)).map(d => d.l);
+  zone.innerHTML = `${cles.length} droit${s(cles.length)} ${cles.length > 1 ? "seront copiés" : "sera copié"}.`
+    + (sensibles.length ? ` ⚠ Dont des droits sensibles : <b>${escHtml(sensibles.join(", "))}</b>.` : "")
+    + ` Le droit « Admin (gestion des comptes) » n'est jamais copié automatiquement.`;
+}
 
+function ouvrirCreation() {
+  $id("createForm").reset();
+  nomCompletManuel = false;
+  document.querySelectorAll("#createForm .invalid").forEach(x => x.classList.remove("invalid"));
+  $id("newModele").innerHTML = `<option value="">Aucun — j'attribuerai les droits ensuite</option>`
+    + utilisateurs.filter(u => !u.supprime).map(u =>
+      `<option value="${escHtml(u.id)}">${escHtml(nomAffiche(u))}${libelleType(u) ? " — " + escHtml(libelleType(u)) : ""}</option>`).join("");
+  majInfoModele();
+  $id("createModal").style.display = "flex";
+  setTimeout(() => $id("newPrenom").focus({ preventScroll: true }), 50);
+}
+function fermerCreation() { $id("createModal").style.display = "none"; }
 
-  // ==========================================
-  // ÉLÉMENTS LOADER
-  // ==========================================
+function majNomComplet() {
+  if (nomCompletManuel) return;
+  $id("newNom").value = [$id("newPrenom").value.trim(), $id("newNom2").value.trim()].filter(Boolean).join(" ");
+}
 
-  const loader =
-    document.getElementById("creationUserLoader");
-
-  const loaderTitle =
-    document.getElementById("creationLoaderTitle");
-
-  const loaderText =
-    document.getElementById("creationLoaderText");
-
-  const progressBar =
-    document.getElementById("creationProgressBar");
-
-  const loaderPercent =
-    document.getElementById("creationLoaderPercent");
-
-  const spinner =
-    document.querySelector(".loader-spinner");
-
-  const check =
-    document.getElementById("creationLoaderCheck");
-
-  const errorIcon =
-    document.getElementById("creationLoaderError");
-
-
-  // ==========================================
-  // FONCTION PROGRESSION
-  // ==========================================
-
-  function setProgress(percent, text) {
-
-    progressBar.style.width = `${percent}%`;
-
-    loaderPercent.textContent = `${percent} %`;
-
-    loaderText.textContent = text;
+// Retourne un message d'erreur (et marque le champ), ou null si tout est correct
+function validerCreation() {
+  const champs = ["newPrenom", "newNom2", "newEmail", "newNom"].map($id);
+  champs.forEach(c => c.classList.remove("invalid"));
+  const refuser = (champ, message) => { champ.classList.add("invalid"); champ.focus(); return message; };
+  const email = $id("newEmail").value.trim();
+  if (!$id("newPrenom").value.trim()) return refuser($id("newPrenom"), "Veuillez saisir le prénom.");
+  if (!$id("newNom2").value.trim()) return refuser($id("newNom2"), "Veuillez saisir le nom.");
+  if (!email) return refuser($id("newEmail"), "Veuillez saisir l'adresse e-mail.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return refuser($id("newEmail"), "L'adresse e-mail saisie est invalide.");
+  if (utilisateurs.some(u => (u.email || "").trim().toLowerCase() === email.toLowerCase())) {
+    return refuser($id("newEmail"), "Un compte existe déjà avec cette adresse e-mail.");
   }
+  if (!$id("newNom").value.trim()) return refuser($id("newNom"), "Veuillez saisir le nom complet.");
+  return null;
+}
 
+function messageErreurCreation(err) {
+  switch (err && err.code) {
+    case "auth/email-already-in-use": return "Cette adresse e-mail est déjà utilisée.";
+    case "auth/invalid-email": return "L'adresse e-mail saisie est invalide.";
+    case "auth/weak-password": return "Le mot de passe généré n'est pas suffisamment sécurisé.";
+    case "auth/network-request-failed": return "Impossible de contacter Firebase. Vérifiez votre connexion.";
+    case "auth/too-many-requests": return "Trop de tentatives. Veuillez patienter avant de réessayer.";
+    case "permission-denied":
+    case "PERMISSION_DENIED": return "Vous n'avez pas l'autorisation d'enregistrer cet utilisateur.";
+  }
+  return (err && err.message) || "Une erreur est survenue lors de la création du compte.";
+}
 
-  // ==========================================
-  // OUVERTURE LOADER
-  // ==========================================
+async function creerUtilisateur() {
+  if (creationEnCours) return;
+  const erreur = validerCreation();
+  if (erreur) { afficherBulle(erreur, "alerte"); return; }
 
+  const email = $id("newEmail").value.trim();
+  const nom = $id("newNom").value.trim();
+  const nom2 = $id("newNom2").value.trim();
+  const prenom = $id("newPrenom").value.trim();
+  const specialite = $id("newSpecialite").value.trim();
+  const lieu = $id("newLieu").value.trim();
+  const type = $id("newType").value;
+  const pages = {};
+  droitsCopiables(parId($id("newModele").value)).forEach(k => { pages[k] = true; });
+
+  // Éléments du loader
+  const loader = $id("creationUserLoader"), titre = $id("creationLoaderTitle"), texte = $id("creationLoaderText");
+  const barre = $id("creationProgressBar"), pourcent = $id("creationLoaderPercent");
+  const spinner = document.querySelector("#creationUserLoader .loader-spinner");
+  const coche = $id("creationLoaderCheck"), iconeErreur = $id("creationLoaderError"), fermer = $id("creationLoaderClose");
+  const progression = (p, t) => { barre.style.width = `${p}%`; pourcent.textContent = `${p} %`; texte.textContent = t; };
+
+  creationEnCours = true;
+  const bouton = $id("createUserBtn");
+  bouton.disabled = true;
   loader.classList.remove("hidden");
-
-  loaderTitle.textContent =
-    "Création du compte";
-
+  titre.textContent = "Création du compte";
   spinner.style.display = "block";
-  check.style.display = "none";
-  errorIcon.style.display = "none";
+  coche.style.display = "none";
+  iconeErreur.style.display = "none";
+  fermer.hidden = true;
+  progression(5, "Préparation de la création du compte...");
 
-  setProgress(
-    5,
-    "Préparation de la création du compte..."
-  );
-
-
-  // Désactivation bouton
-
-  const createButton =
-    document.getElementById("createUserBtn");
-
-  createButton.disabled = true;
-
+  let compteAuthCree = false, ficheCreee = false, annulationImpossible = false;
 
   try {
+    progression(10, "Génération du mot de passe temporaire...");
+    const motDePasseTemp = genererMotDePasseTemp();
 
-    // ==========================================
-    // 1 — MOT DE PASSE TEMPORAIRE
-    // ==========================================
+    progression(20, "Création du compte utilisateur...");
+    const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, motDePasseTemp);
+    const nouvelUtilisateur = userCredential.user;
+    compteAuthCree = true;
+    console.log("✅ Utilisateur créé :", nouvelUtilisateur.uid);
 
-    setProgress(
-      10,
-      "Génération du mot de passe temporaire..."
-    );
-
-    const motDePasseTemp =
-      "Temp" +
-      Math.floor(Math.random() * 9000 + 1000) +
-      "!";
-
-
-    // ==========================================
-    // 2 — CRÉATION FIREBASE
-    // ==========================================
-
-    setProgress(
-      20,
-      "Création du compte utilisateur..."
-    );
-
-    const userCredential =
-      await createUserWithEmailAndPassword(
-        secondaryAuth,
-        email,
-        motDePasseTemp
-      );
-
-    const newUser =
-      userCredential.user;
-
-    console.log(
-      "✅ Utilisateur créé :",
-      newUser.uid
-    );
-
-
-    setProgress(
-      40,
-      "Compte utilisateur créé. Enregistrement des informations..."
-    );
-
-
-    // ==========================================
-    // 3 — FIRESTORE
-    // ==========================================
-
-    await setDoc(
-      doc(db, "medecins", newUser.uid),
-      {
-        nom,
-        nom2,
-        prenom,
-        email,
-        specialite,
-        lieu,
-        type,
-        préférenceConnexion: "mdp",
-        pages: {},
-        doitChangerMDP: true,
-        doitInitialiser: true
+    progression(40, "Compte utilisateur créé. Enregistrement des informations...");
+    const fiche = {
+      nom, nom2, prenom, email, specialite, lieu, type,
+      "préférenceConnexion": "mdp",
+      pages,
+      doitChangerMDP: true,
+      doitInitialiser: true
+    };
+    try {
+      await setDoc(doc(db, "medecins", nouvelUtilisateur.uid), fiche);
+      ficheCreee = true;
+    } catch (errFiche) {
+      // Sans fiche, le compte de connexion serait orphelin (et l'e-mail bloqué) : on l'annule pour pouvoir réessayer
+      try { await deleteUser(nouvelUtilisateur); } catch (errAnnulation) {
+        annulationImpossible = true;
+        console.warn("Annulation du compte de connexion impossible :", errAnnulation);
       }
-    );
+      throw errFiche;
+    }
+    progression(55, "Informations utilisateur enregistrées.");
 
-
-    setProgress(
-      55,
-      "Informations utilisateur enregistrées."
-    );
-
-
-    // ==========================================
-    // 4 — MESSAGE SYSTÈME
-    // ==========================================
-
-    setProgress(
-      65,
-      "Configuration de la messagerie..."
-    );
-
-    await envoyerMessageSysteme({
-      compteId: "systeme",
-
-      texte:
-        `Bienvenue dans GestUrg2 ! Vous êtes actuellement dans votre messagerie. Ici les administrateurs des différents services de l'hôpital peuvent vous envoyer des messages.
+    progression(65, "Configuration de la messagerie...");
+    try {
+      await envoyerMessageSysteme({
+        compteId: "systeme",
+        texte: `Bienvenue dans GestUrg2 ! Vous êtes actuellement dans votre messagerie. Ici les administrateurs des différents services de l'hôpital peuvent vous envoyer des messages.
 Pensez à la consulter régulièrement !`,
+        destinataires: [nouvelUtilisateur.uid]
+      });
+    } catch (errMessage) {
+      console.warn("Message de bienvenue non envoyé :", errMessage);
+    }
+    progression(75, "Messagerie configurée.");
 
-      destinataires: [newUser.uid]
-    });
+    progression(80, "Finalisation du compte...");
+    try { await secondaryAuth.signOut(); } catch (errSortie) { console.warn(errSortie); }
 
+    progression(85, "Envoi des identifiants par e-mail...");
+    let mailEnvoye = true;
+    try {
+      await envoyerMailResetEmailJS(email, nom, motDePasseTemp);
+    } catch (errMail) {
+      mailEnvoye = false;
+      console.warn("E-mail non envoyé :", errMail);
+    }
 
-    setProgress(
-      75,
-      "Messagerie configurée."
-    );
+    // Le compte existe : on l'ajoute à la liste et on le sélectionne pour régler ses droits tout de suite
+    utilisateurs.push({ id: nouvelUtilisateur.uid, ...fiche });
+    trierUtilisateurs();
+    recherche = "";
+    filtreType = "";
+    $id("userSearch").value = "";
+    if (!nbPending()) {
+      selection = new Set([nouvelUtilisateur.uid]);
+      ancre = nouvelUtilisateur.uid;
+    }
+    renderTout();
+    const ligne = $id("usersList").querySelector(`.u-row[data-id="${CSS.escape(nouvelUtilisateur.uid)}"]`);
+    if (ligne) ligne.scrollIntoView({ block: "nearest" });
+    fermerCreation();
 
-
-    // ==========================================
-    // 5 — DÉCONNEXION FIREBASE SECONDAIRE
-    // ==========================================
-
-    setProgress(
-      80,
-      "Finalisation du compte..."
-    );
-
-    await secondaryAuth.signOut();
-
-
-    // ==========================================
-    // 6 — EMAIL
-    // ==========================================
-
-    setProgress(
-      85,
-      "Envoi des identifiants par e-mail..."
-    );
-
-    await envoyerMailResetEmailJS(
-      email,
-      nom,
-      motDePasseTemp
-    );
-
-
-    // ==========================================
-    // 7 — SUCCÈS
-    // ==========================================
-
-    setProgress(
-      100,
-      "Compte créé et e-mail envoyé."
-    );
-
+    progression(100, mailEnvoye ? "Compte créé et e-mail envoyé." : "Compte créé.");
     spinner.style.display = "none";
-
-    check.style.display = "flex";
-
-    loaderTitle.textContent =
-      "Compte créé avec succès";
-
-
-    // Petite pause pour laisser voir le 100 %
-
-    await new Promise(resolve =>
-      setTimeout(resolve, 700)
-    );
-
-
-    // ==========================================
-    // 8 — FERMETURE LOADER
-    // ==========================================
-
-    loader.classList.add("hidden");
-
-
-    // ==========================================
-    // 9 — VIDAGE FORMULAIRE
-    // ==========================================
-
-    newEmail.value = "";
-    newNom.value = "";
-    newNom2.value = "";
-    newPrenom.value = "";
-    newSpecialite.value = "";
-    newLieu.value = "";
-    newType.value = "";
-
-
-    // ==========================================
-    // 10 — MESSAGE
-    // ==========================================
-
-    afficherBulle(
-      "Utilisateur créé ✔️ — email envoyé",
-      "administratif"
-    );
-
-
-    // ==========================================
-    // 11 — RECHARGEMENT LISTE
-    // ==========================================
-
-    chargerUtilisateurs();
-
+    if (mailEnvoye) {
+      coche.style.display = "flex";
+      titre.textContent = "Compte créé avec succès";
+      await new Promise(resolve => setTimeout(resolve, 700));
+      loader.classList.add("hidden");
+      afficherBulle("Utilisateur créé ✔️ — email envoyé", "administratif");
+    } else {
+      // Le compte est créé mais le mot de passe temporaire n'a pas pu être envoyé : on l'affiche pour le transmettre
+      iconeErreur.style.display = "flex";
+      titre.textContent = "Compte créé, e-mail non envoyé";
+      texte.textContent = `L'e-mail n'a pas pu être envoyé à ${email}. Communiquez ce mot de passe temporaire à l'utilisateur : ${motDePasseTemp}`;
+      pourcent.textContent = "Action requise";
+      fermer.hidden = false;
+      afficherBulle("Compte créé, mais l'e-mail n'a pas pu être envoyé", "alerte");
+    }
 
   } catch (err) {
-
-    console.error(
-      "❌ ERREUR création utilisateur :",
-      err
-    );
-
-
-    // ==========================================
-    // DÉTERMINATION DU MESSAGE
-    // ==========================================
-
-    let messageErreur =
-      "Une erreur est survenue lors de la création du compte.";
-
-
-    // Firebase Auth
-
-    if (err.code === "auth/email-already-in-use") {
-
-      messageErreur =
-        "Cette adresse e-mail est déjà utilisée.";
-
+    console.error("❌ ERREUR création utilisateur :", err);
+    let messageErreur = messageErreurCreation(err);
+    if (compteAuthCree && !ficheCreee && annulationImpossible) {
+      messageErreur = "Le compte de connexion a été créé mais sa fiche n'a pas pu être enregistrée, et il n'a pas pu être annulé. Contactez un administrateur technique avant de réessayer avec cette adresse e-mail.";
     }
-
-    else if (err.code === "auth/invalid-email") {
-
-      messageErreur =
-        "L'adresse e-mail saisie est invalide.";
-
-    }
-
-    else if (err.code === "auth/weak-password") {
-
-      messageErreur =
-        "Le mot de passe généré n'est pas suffisamment sécurisé.";
-
-    }
-
-    else if (err.code === "auth/network-request-failed") {
-
-      messageErreur =
-        "Impossible de contacter Firebase. Vérifiez votre connexion.";
-
-    }
-
-    else if (err.code === "auth/too-many-requests") {
-
-      messageErreur =
-        "Trop de tentatives. Veuillez patienter avant de réessayer.";
-
-    }
-
-    // Firestore
-
-    else if (
-      err.code === "permission-denied" ||
-      err.code === "PERMISSION_DENIED"
-    ) {
-
-      messageErreur =
-        "Vous n'avez pas l'autorisation d'enregistrer cet utilisateur.";
-
-    }
-
-    // Backend mail
-
-    else if (
-      err.message &&
-      err.message.includes("autorisation")
-    ) {
-
-      messageErreur =
-        "Vous n'avez pas l'autorisation d'envoyer des e-mails.";
-
-    }
-
-    else if (
-      err.message &&
-      (
-        err.message.includes("e-mail") ||
-        err.message.includes("email")
-      )
-    ) {
-
-      messageErreur =
-        "Le compte a été créé, mais l'envoi de l'e-mail a échoué.";
-
-    }
-
-    else if (err.message) {
-
-      messageErreur =
-        err.message;
-    }
-
-
-    // ==========================================
-    // AFFICHAGE ERREUR DANS LE LOADER
-    // ==========================================
-
     spinner.style.display = "none";
-
-    check.style.display = "none";
-
-    errorIcon.style.display = "flex";
-
-
-    loaderTitle.textContent =
-      "Création impossible";
-
-    loaderText.textContent =
-      messageErreur;
-
-
-    progressBar.style.width = "100%";
-
-    loaderPercent.textContent =
-      "Erreur";
-
-
-    // ==========================================
-    // BULLE
-    // ==========================================
-
-    afficherBulle(
-      messageErreur,
-      "alerte"
-    );
-
-
-    // ==========================================
-    // FERMETURE APRÈS ERREUR
-    // ==========================================
-
-    await new Promise(resolve =>
-      setTimeout(resolve, 2500)
-    );
-
+    coche.style.display = "none";
+    iconeErreur.style.display = "flex";
+    titre.textContent = "Création impossible";
+    texte.textContent = messageErreur;
+    barre.style.width = "100%";
+    pourcent.textContent = "Erreur";
+    afficherBulle(messageErreur, "alerte");
+    await new Promise(resolve => setTimeout(resolve, 2500));
     loader.classList.add("hidden");
 
-
   } finally {
-
-    // ==========================================
-    // RÉACTIVATION BOUTON
-    // ==========================================
-
-    createButton.disabled = false;
-
+    creationEnCours = false;
+    bouton.disabled = false;
   }
+}
 
+$id("openCreateBtn").addEventListener("click", ouvrirCreation);
+$id("createFermerX").addEventListener("click", fermerCreation);
+$id("createAnnuler").addEventListener("click", fermerCreation);
+$id("createForm").addEventListener("submit", (e) => { e.preventDefault(); creerUtilisateur(); });
+$id("newModele").addEventListener("change", majInfoModele);
+$id("newPrenom").addEventListener("input", majNomComplet);
+$id("newNom2").addEventListener("input", majNomComplet);
+$id("newNom").addEventListener("input", () => { nomCompletManuel = $id("newNom").value.trim() !== ""; });
+$id("creationLoaderClose").addEventListener("click", () => $id("creationUserLoader").classList.add("hidden"));
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if ($id("copyModal").style.display === "flex") fermerCopie();
+  else if ($id("createModal").style.display === "flex" && !creationEnCours) fermerCreation();
 });
+
 async function envoyerNotification(userId, title, body) {
 
     try {
@@ -2346,25 +2753,38 @@ if (!response.ok || result.success !== true) {
 }window.envoyerNotification = envoyerNotification;
 
 
-// 🔁 Forcer un utilisateur à changer son mot de passe
-window.demanderChangement = async (uid) => {
-  const confirmation = confirm("Voulez-vous forcer cet utilisateur à changer son mot de passe ?");
+// 🔁 Forcer un ou plusieurs utilisateurs à changer leur mot de passe
+async function demanderChangementMulti(ids) {
+  if (!ids.length) return;
+  const confirmation = confirm(ids.length === 1
+    ? "Voulez-vous forcer cet utilisateur à changer son mot de passe ?"
+    : `Voulez-vous forcer ${ids.length} utilisateurs à changer leur mot de passe ?`);
   if (!confirmation) return;
   try {
-    const ref = doc(db, "medecins", uid);
-    await updateDoc(ref, { doitChangerMDP: true });
-    await envoyerMessageSysteme({
-    compteId: "systeme",
-    texte: `Un changement de mot de passe vient d'être demandé pour votre compte. Celui-ci vous sera imposé lors de votre prochaine connexion à GestUrg2.`,
-    destinataires: [uid]
-  });
-await envoyerNotification(uid, "🔐 Vous devez changer votre mot de passe", "Un administrateur vient de demander un changement de mot de passe de votre compte. Celui-ci vous sera imposé lors de la prochaine ouverture de GestUrg2 sur ordinateur")
-    afficherBulle("L’utilisateur devra changer son mot de passe à sa prochaine connexion.","default");
+    await ecrireParLots(ids.map(id => ({ id, data: { doitChangerMDP: true } })));
+    ids.forEach(id => { const u = parId(id); if (u) u.doitChangerMDP = true; });
+    const resultats = await Promise.allSettled(ids.map(async (uid) => {
+      await envoyerMessageSysteme({
+        compteId: "systeme",
+        texte: `Un changement de mot de passe vient d'être demandé pour votre compte. Celui-ci vous sera imposé lors de votre prochaine connexion à GestUrg2.`,
+        destinataires: [uid]
+      });
+      await envoyerNotification(uid, "🔐 Vous devez changer votre mot de passe", "Un administrateur vient de demander un changement de mot de passe de votre compte. Celui-ci vous sera imposé lors de la prochaine ouverture de GestUrg2 sur ordinateur");
+    }));
+    const echecs = resultats.filter(r => r.status === "rejected").length;
+    if (echecs) {
+      afficherBulle(`Changement imposé, mais ${echecs} message${echecs > 1 ? "s" : ""} de notification n'ont pas pu être envoyé${echecs > 1 ? "s" : ""}.`, "alerte");
+    } else {
+      afficherBulle(ids.length === 1
+        ? "L’utilisateur devra changer son mot de passe à sa prochaine connexion."
+        : `${ids.length} utilisateurs devront changer leur mot de passe à leur prochaine connexion.`, "default");
+    }
   } catch (error) {
     console.error(error);
-    afficherBulle("Erreur ","error");
+    afficherBulle("Erreur ", "error");
   }
-};
+}
+window.demanderChangement = (uid) => demanderChangementMulti([uid]);
  // Conteneur global pour les bulles
 let notificationContainer = document.getElementById('notification-container');
 if (!notificationContainer) {

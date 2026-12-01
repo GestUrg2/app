@@ -921,6 +921,12 @@
     scrollbar-width: thin;
     scrollbar-color: rgba(33, 150, 243, 0.35) transparent;
 }
+
+    /* Champ pré-rempli à compléter (durée / précision manquante) */
+    input.rx-input.cert-a-completer{
+      border-color:#f59e0b !important;
+      box-shadow:0 0 0 3px rgba(245,158,11,.25) !important;
+    }
 </style>
 </head>
 
@@ -2007,7 +2013,78 @@ const id = new URLSearchParams(window.location.search).get('id');
     }
     masquerLoader();
     window.updateCertPreview();
+    appliquerPrefillCertificat(id);
 };
+
+/* --------------------------------------------------
+   🔶 PRÉ-REMPLISSAGE depuis la fiche patient
+   (même principe que l'ordonnancier : la fiche dépose
+   « certPrefill:<patientId> » dans le localStorage)
+   Format : { t, mentions: { condition1..7: { v } }, aVerifier }
+   Rien n'est inventé : une durée absente reste vide et
+   le champ est surligné pour être complété.
+-------------------------------------------------- */
+const LIB_CERT = {
+  1: "Apte à entrer en classe de",
+  2: "Aucune contre-indication à la pratique du",
+  3: "Dispense de sport",
+  4: "Dispense de piscine",
+  5: "Absence école / lycée / travail",
+  6: "Présence des parents / tuteurs",
+  7: "Présence ce jour à l'hôpital"
+};
+function appliquerPrefillCertificat(id) {
+  if (!id) return;
+  const cle = "certPrefill:" + id;
+  let brut = null;
+  try { brut = localStorage.getItem(cle); } catch (e) { return; }
+  if (!brut) return;
+  try { localStorage.removeItem(cle); } catch (e) {}   // usage unique
+
+  let data = null;
+  try { data = JSON.parse(brut); } catch (e) { return; }
+  if (!data || typeof data.mentions !== "object" || !data.mentions) return;
+  if (Date.now() - (Number(data.t) || 0) > 30 * 60 * 1000) return;  // périmé (30 min)
+
+  const aCompleter = [];
+  let premierVide = null;
+  let nb = 0;
+  for (let n = 1; n <= 7; n++) {
+    const m = data.mentions["condition" + n];
+    if (!m) continue;
+    const cb = document.getElementById("condition" + n);
+    if (!cb) continue;
+    cb.checked = true;
+    nb++;
+    const input = document.getElementById("input" + n);
+    if (input) {
+      const v = String(m.v == null ? "" : m.v).trim();
+      input.style.display = "block";
+      input.value = v;
+      if (!v) {
+        input.classList.add("cert-a-completer");
+        input.addEventListener("input", () => input.classList.remove("cert-a-completer"), { once: true });
+        aCompleter.push(LIB_CERT[n]);
+        if (!premierVide) premierVide = input;
+      }
+    }
+  }
+  if (!nb) return;
+
+  window.updateCertPreview();
+  afficherBulle(
+    aCompleter.length
+      ? "📝 Certificat pré-rempli : à compléter → " + aCompleter.join(", ")
+      : "📝 Certificat pré-rempli : vérifiez puis validez",
+    aCompleter.length ? "warning" : "success"
+  );
+  if (premierVide) {
+    premierVide.scrollIntoView({ block: "center", behavior: "smooth" });
+    premierVide.focus({ preventScroll: true });
+  }
+}
+window.appliquerPrefillCertificat = appliquerPrefillCertificat;
+
   // reset form
   function reinitialiserForm() {
     document.getElementById('nom').value = "";
