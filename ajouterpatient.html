@@ -327,6 +327,61 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45);cursor:
 .modal-box p{margin:0;font-size:17px;font-weight:600;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
 .modal-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
 
+/* ---------- PROFESSIONNELS DE SANTÉ (onglet Données médicales) ---------- */
+.pros-box{margin-bottom:6px}
+#listeProSanteContainer{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.pro-vide{font-size:14px;color:var(--muted);font-style:italic;padding:4px 0}
+.pro-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--field);border:1px solid var(--line);border-radius:12px}
+.pro-card-infos{min-width:0;flex:1}
+.pro-card-nom{display:block;font-size:15px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.pro-card-prof{font-size:13px;color:var(--muted)}
+.pro-card-coord{font-size:13px;color:var(--ink);margin-top:2px;overflow-wrap:anywhere}
+.pro-card-notes{font-size:12px;color:var(--muted);font-style:italic;margin-top:3px;overflow-wrap:anywhere;white-space:pre-line}
+.pro-card-gestion{flex:none;width:38px;height:38px;display:grid;place-items:center;color:var(--primary-d);background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.pro-card-gestion .i{width:18px;height:18px}
+.pros-box > .btn-id{width:100%}
+#modalProSante .modal-box,#modalActionsPro .modal-box{text-align:left}
+#modalProSante .modal-box{width:min(720px,100%);max-height:min(90dvh,900px);padding:0;overflow:hidden;display:flex;flex-direction:column}
+#modalProSante .pro-modal-head{display:flex;align-items:center;gap:13px;padding:20px 24px;border-bottom:1px solid var(--line-soft)}
+#modalProSante .pro-modal-head .role-ico{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--primary);background:var(--primary-soft);border-radius:12px}
+#modalProSante .pro-modal-head h3{margin:0;font-size:19px;color:var(--ink)}
+#modalProSante .pro-modal-head p{margin:3px 0 0;font-size:13px;font-weight:500;color:var(--muted)}
+#modalProSante .pro-modal-body{padding:20px 24px 8px;overflow-y:auto;overscroll-behavior:contain}
+#modalProSante .pro-section{padding:16px;margin-bottom:14px;background:var(--field);border:1px solid var(--line);border-radius:14px}
+#modalProSante .pro-section-title{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#modalProSante .pro-section-title .i{color:var(--primary);width:17px;height:17px}
+#modalProSante .pro-search-grid{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px}
+#modalProSante .pro-search-grid label,#modalProSante .pro-manual-grid label{margin:0 0 6px;display:block}
+#modalProSante #btnExecuterRechercheFHIR{white-space:nowrap;min-height:48px}
+#modalProSante #resultatsRechercheFHIR{display:none;max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#fff}
+#modalProSante .pro-resultat{padding:12px 14px;border-bottom:1px solid var(--line-soft);cursor:pointer;font-size:14px}
+@media (hover:hover){#modalProSante .pro-resultat:hover{background:var(--field)}}
+#modalProSante .pro-manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+#modalProSante .pro-manual-grid .full{grid-column:1/-1}
+#modalProSante .pro-modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--line-soft);background:#fff}
+#modalProSante .pro-modal-foot .btn-id{min-width:120px}
+#modalActionsPro .modal-box{width:min(420px,100%);padding:24px}
+#modalActionsPro h3{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:18px;color:var(--ink)}
+#modalActionsPro .pro-action-list{display:grid;gap:10px;margin-top:16px}
+#modalActionsPro .pro-action-list button{width:100%;justify-content:flex-start}
+.toast-pro{position:fixed;left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%);max-width:min(92vw,460px);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;color:#fff;background:var(--ink);box-shadow:0 10px 30px rgba(10,25,41,.3);z-index:100001;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast-pro.show{opacity:1}
+.toast-pro.success{background:var(--ok)}
+.toast-pro.warning{background:#b45309}
+@media (max-width:700px){
+  #modalProSante.modal-overlay{align-items:flex-end;padding:0}
+  #modalProSante .modal-box{width:100%;max-height:94dvh;border-radius:20px 20px 0 0}
+  #modalProSante .pro-modal-head{padding:16px 18px}
+  #modalProSante .pro-modal-body{padding:14px 16px 4px}
+  #modalProSante .pro-section{padding:14px}
+  #modalProSante .pro-search-grid{grid-template-columns:1fr 1fr}
+  #modalProSante .pro-search-grid #btnExecuterRechercheFHIR{grid-column:1/-1;width:100%}
+  #modalProSante .pro-manual-grid{grid-template-columns:1fr}
+  #modalProSante .pro-manual-grid .full{grid-column:auto}
+  #modalProSante .pro-modal-foot{padding:14px 16px calc(16px + var(--safe-b))}
+  #modalProSante .pro-modal-foot button{flex:1}
+}
+
 /* ---------- DOCUMENTS D'ENTRÉE (onglet Hospitalisation) ---------- */
 .entree-docs{margin-bottom:6px}
 .entree-doc{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;background:#fff;border:1px solid var(--line);border-radius:12px}
@@ -456,8 +511,13 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45);cursor:
 
   <!-- ONGLET 3 – Données médicales -->
   <div id="tab3" class="tab-content">
-    <label>Médecin(s) traitant(s)</label>
-    <textarea id="medtraitant"></textarea>
+    <label><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg> Professionnels de santé &amp; médecin(s) traitant(s)</label>
+    <div class="pros-box">
+      <div id="listeProSanteContainer"></div>
+      <button type="button" id="btnOuvrirModalProSante" class="btn-id"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Ajouter un pro de santé</button>
+    </div>
+    <!-- Texte brut conservé : c'est lui qui est enregistré dans la fiche patient (champ medtraitant) -->
+    <textarea id="medtraitant" style="display:none" autocomplete="off"></textarea>
 
     <label>Vigilance(s)</label>
     <input type="text" id="vigilances" class="text2" placeholder="Ex : surveillance particulière" />
@@ -544,6 +604,78 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45);cursor:
   </button>
 </div>
 
+<!-- MODALE PROFESSIONNEL DE SANTÉ (recherche annuaire e-Santé ou saisie manuelle) -->
+<div class="modal-overlay" id="modalProSante" role="dialog" aria-modal="true" aria-labelledby="titreModalProSante">
+  <div class="modal-box">
+    <div class="pro-modal-head">
+      <span class="role-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg></span>
+      <div style="min-width:0;flex:1;">
+        <h3 id="titreModalProSante">Professionnel de santé</h3>
+        <p>Rechercher dans l’annuaire ou renseigner les informations manuellement.</p>
+      </div>
+    </div>
+
+    <div class="pro-modal-body">
+      <section class="pro-section" aria-labelledby="titreRecherchePro">
+        <h4 class="pro-section-title" id="titreRecherchePro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg> Annuaire e-Santé</h4>
+        <div class="pro-search-grid">
+          <div class="field">
+            <label for="searchProFamily">Nom</label>
+            <input type="text" id="searchProFamily" placeholder="Ex. : Dupont" autocomplete="family-name">
+          </div>
+          <div class="field">
+            <label for="searchProGiven">Prénom</label>
+            <input type="text" id="searchProGiven" placeholder="Ex. : Jean" autocomplete="given-name">
+          </div>
+          <button type="button" id="btnExecuterRechercheFHIR" class="btn-id btn-id-v"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg> Rechercher</button>
+        </div>
+        <div id="resultatsRechercheFHIR" aria-live="polite"></div>
+      </section>
+
+      <section class="pro-section" aria-labelledby="titreSaisiePro">
+        <h4 class="pro-section-title" id="titreSaisiePro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Fiche du professionnel</h4>
+        <div class="pro-manual-grid">
+          <div class="field">
+            <label for="proNom">Nom et prénom <span style="color:var(--late);">*</span></label>
+            <input type="text" id="proNom" placeholder="Dr Jean Dupont" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="proProfession">Profession / Spécialité</label>
+            <input type="text" id="proProfession" placeholder="Médecin traitant, cardiologue…">
+          </div>
+          <div class="field full">
+            <label for="proCoordonnees">Coordonnées</label>
+            <input type="text" id="proCoordonnees" placeholder="Adresse, téléphone, e-mail…" autocomplete="off">
+          </div>
+          <div class="field full">
+            <label for="proNotes">Notes / Complément</label>
+            <textarea id="proNotes" placeholder="Informations complémentaires…" style="min-height:84px;"></textarea>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="pro-modal-foot">
+      <button type="button" id="btnFermerModalPro" class="btn-id"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Annuler</button>
+      <button type="button" id="btnEnregistrerProSante" class="btn-id btn-id-v"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE GESTION D'UN PROFESSIONNEL -->
+<div class="modal-overlay" id="modalActionsPro" role="dialog" aria-modal="true" aria-labelledby="titreActionsPro">
+  <div class="modal-box">
+    <h3 id="titreActionsPro">Gérer ce professionnel</h3>
+    <div class="pro-action-list">
+      <button type="button" id="btnActionCompleter" class="btn-id"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Compléter / Modifier la fiche</button>
+      <button type="button" id="btnActionSupprimer" class="btn-id btn-id-c"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg> Supprimer ce professionnel</button>
+      <button type="button" id="btnActionFermer" class="btn-id"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastPro" class="toast-pro" role="status" aria-live="polite"></div>
+
 <!-- MODALE AJOUT DOCUMENT D'ENTRÉE -->
 <div id="addDocEntreeModal" class="modal-overlay">
   <div class="modal-box">
@@ -620,6 +752,8 @@ import {
   const auth = getAuth(app);
   const db = getFirestore(app);
 
+   let listeProsData = [];   // professionnels de santé (texte brut enregistré dans medtraitant)
+   let indexProEnCoursEdition = null;
    let docsEntree = [];   // documents d'entrée en attente (enregistrés à la validation de l'hospitalisation)
    let medecinNom = "";
   let medecinSpecialite = "";
@@ -893,6 +1027,8 @@ function resetApp() {
   afficherLoader();
   docsEntree = [];
   if (window.rendreDocsEntree) window.rendreDocsEntree();
+  listeProsData = [];
+  if (window.rafraichirPros) window.rafraichirPros();
   patientSelected = false;
   identityValidated = false;
   search.value = "";
@@ -964,6 +1100,7 @@ results.style.opacity = 0.5;
         idPatient.value = id;
 
         document.getElementById("medtraitant").value = p.medtraitant || "";
+        chargerProsDepuisTexte(p.medtraitant);
         document.getElementById("vigilances").value = p.vigilances || "aucune";
         document.getElementById("allergies").value = p.allergies || "aucun";
 
@@ -1071,6 +1208,7 @@ document.getElementById("createPatient").onclick = () => {
   telephone.value = "";
   chargerPatientEmails("");
   delete nom.dataset.id; // 🔒 IMPORTANT
+  chargerProsDepuisTexte("");
   idPatient.value = "";
   patientSelected = true;
   identityValidated = false;
@@ -1135,6 +1273,283 @@ inputadd.addEventListener("input", async () => {
     }
 });
 
+
+/* =====================================================================
+   🩺 PROFESSIONNELS DE SANTÉ — même système que la fiche patient
+   Recherche e-Santé (serveur GestUrg2) ou saisie manuelle ; la liste est
+   enregistrée dans le champ patient « medtraitant » au même format texte :
+   --- Pro 1 ---  Nom: / Profession: / Coordonnées: / Notes:
+   ===================================================================== */
+const URL_RECHERCHE_PRO = "https://gesturg2-server.onrender.com/api/esante/practitioners";
+
+let toastProTimer = null;
+function afficherBulle(message, type = "info") {
+  const t = document.getElementById("toastPro");
+  if (!t) return;
+  t.className = "toast-pro show " + type;
+  t.textContent = message;
+  clearTimeout(toastProTimer);
+  toastProTimer = setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+function parserProsTexte(texte) {
+  const brut = String(texte || "").replace(/\r/g, "").trim();
+  if (!brut) return [];
+  // Ancien texte libre (sans « --- Pro n --- ») : conservé tel quel dans un seul professionnel
+  if (!/^---\s*Pro\s*\d+\s*---/m.test(brut)) {
+    return [{ nom: brut.replace(/\s*\n+\s*/g, " — "), profession: "", coordonnees: "", notes: "" }];
+  }
+  const cles = { "Nom": "nom", "Profession": "profession", "Coordonnées": "coordonnees", "Notes": "notes" };
+  return brut.split(/^---\s*Pro\s*\d+\s*---\s*$/m).map(b => b.trim()).filter(Boolean).map(bloc => {
+    const pro = { nom: "", profession: "", coordonnees: "", notes: "" };
+    let cle = null;
+    bloc.split("\n").forEach(l => {
+      const m = l.match(/^(Nom|Profession|Coordonnées|Notes)\s*:\s?(.*)$/);
+      if (m) { cle = cles[m[1]]; pro[cle] = m[2]; }
+      else if (cle) pro[cle] += "\n" + l;
+    });
+    Object.keys(pro).forEach(k => { pro[k] = pro[k].trim(); });
+    return pro;
+  }).filter(p => p.nom || p.profession || p.coordonnees || p.notes);
+}
+function chargerProsDepuisTexte(texte) {
+  listeProsData = parserProsTexte(texte);
+  mettreAJourAffichageEtTexteBrut();
+}
+
+function mettreAJourAffichageEtTexteBrut() {
+  const container = document.getElementById("listeProSanteContainer");
+  const champMed = document.getElementById("medtraitant");
+  container.replaceChildren();
+
+  if (listeProsData.length === 0) {
+    const m = document.createElement("div");
+    m.className = "pro-vide";
+    m.textContent = "Aucun professionnel de santé enregistré.";
+    container.appendChild(m);
+    champMed.value = "";
+    return;
+  }
+
+  let texteBrutGlobal = "";
+  listeProsData.forEach((pro, index) => {
+    texteBrutGlobal +=
+      `--- Pro ${index + 1} ---\n` +
+      `Nom: ${pro.nom || ""}\n` +
+      `Profession: ${pro.profession || ""}\n` +
+      `Coordonnées: ${pro.coordonnees || ""}\n` +
+      `Notes: ${pro.notes || ""}\n\n`;
+
+    const card = document.createElement("div");
+    card.className = "pro-card";
+    const infos = document.createElement("div");
+    infos.className = "pro-card-infos";
+
+    const titre = document.createElement("strong");
+    titre.className = "pro-card-nom";
+    titre.textContent = pro.nom || "";
+    const prof = document.createElement("div");
+    prof.className = "pro-card-prof";
+    prof.textContent = pro.profession || "Profession non spécifiée";
+    infos.append(titre, prof);
+
+    if (pro.coordonnees) {
+      const c = document.createElement("div");
+      c.className = "pro-card-coord";
+      c.textContent = "Coordonnées : " + pro.coordonnees;
+      infos.appendChild(c);
+    }
+    if (pro.notes) {
+      const n = document.createElement("div");
+      n.className = "pro-card-notes";
+      n.textContent = "Note : " + pro.notes;
+      infos.appendChild(n);
+    }
+
+    const gestion = document.createElement("button");
+    gestion.type = "button";
+    gestion.className = "pro-card-gestion";
+    gestion.setAttribute("aria-label", "Gérer ce professionnel");
+    gestion.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>';
+    gestion.addEventListener("click", () => ouvrirActionsPro(index));
+
+    card.append(infos, gestion);
+    container.appendChild(card);
+  });
+  champMed.value = texteBrutGlobal.trim();
+}
+
+function ouvrirModalPro(pro) {
+  document.getElementById("proNom").value = pro?.nom || "";
+  document.getElementById("proProfession").value = pro?.profession || "";
+  document.getElementById("proCoordonnees").value = pro?.coordonnees || "";
+  document.getElementById("proNotes").value = pro?.notes || "";
+  document.getElementById("searchProFamily").value = "";
+  document.getElementById("searchProGiven").value = "";
+  const res = document.getElementById("resultatsRechercheFHIR");
+  res.replaceChildren();
+  res.style.display = "none";
+  document.getElementById("modalProSante").classList.add("show");
+}
+function fermerModalPro() {
+  document.getElementById("modalProSante").classList.remove("show");
+}
+document.getElementById("btnOuvrirModalProSante").addEventListener("click", () => {
+  indexProEnCoursEdition = null;
+  ouvrirModalPro(null);
+});
+document.getElementById("btnFermerModalPro").addEventListener("click", fermerModalPro);
+
+function ouvrirActionsPro(index) {
+  if (index < 0 || index >= listeProsData.length) return;
+  indexProEnCoursEdition = index;
+  const modal = document.getElementById("modalActionsPro");
+  modal.classList.add("show");
+  document.getElementById("btnActionCompleter").onclick = () => {
+    const pro = listeProsData[indexProEnCoursEdition];
+    if (!pro) return;
+    modal.classList.remove("show");
+    ouvrirModalPro(pro);
+  };
+  document.getElementById("btnActionSupprimer").onclick = () => {
+    modal.classList.remove("show");
+    if (!confirm("Voulez-vous supprimer ce professionnel de santé ?")) return;
+    listeProsData.splice(indexProEnCoursEdition, 1);
+    indexProEnCoursEdition = null;
+    mettreAJourAffichageEtTexteBrut();
+    afficherBulle("Professionnel supprimé.", "success");
+  };
+}
+document.getElementById("btnActionFermer").addEventListener("click", () => {
+  document.getElementById("modalActionsPro").classList.remove("show");
+});
+
+document.getElementById("btnEnregistrerProSante").addEventListener("click", () => {
+  const nom = document.getElementById("proNom").value.trim();
+  if (!nom) { afficherBulle("Le nom du professionnel est obligatoire.", "warning"); return; }
+  const nouveauPro = {
+    nom,
+    profession: document.getElementById("proProfession").value.trim(),
+    coordonnees: document.getElementById("proCoordonnees").value.trim(),
+    notes: document.getElementById("proNotes").value.trim()
+  };
+  if (indexProEnCoursEdition !== null && indexProEnCoursEdition >= 0 && indexProEnCoursEdition < listeProsData.length) {
+    listeProsData[indexProEnCoursEdition] = nouveauPro;
+  } else {
+    listeProsData.push(nouveauPro);
+  }
+  indexProEnCoursEdition = null;
+  fermerModalPro();
+  mettreAJourAffichageEtTexteBrut();
+  afficherBulle("Professionnel de santé enregistré.", "success");
+});
+
+// ---------- Recherche dans l'annuaire e-Santé ----------
+function messageRechercheFHIR(message, couleur = "muted") {
+  const res = document.getElementById("resultatsRechercheFHIR");
+  res.replaceChildren();
+  const d = document.createElement("div");
+  d.style.cssText = "padding:12px;text-align:center;color:var(--" + couleur + ");";
+  d.textContent = message;
+  res.appendChild(d);
+  res.style.display = "block";
+}
+function obtenirNomPraticien(resource) {
+  const n = resource?.name?.[0] || {};
+  const prenoms = Array.isArray(n.given) ? n.given.join(" ") : "";
+  return `${n.family || ""} ${prenoms}`.trim();
+}
+function obtenirProfessionPraticien(resource) {
+  const quals = Array.isArray(resource?.qualification) ? resource.qualification : [];
+  for (const q of quals) {
+    if (q.code?.text) return q.code.text;
+    const display = (q.code?.coding || []).find(i => i.display)?.display;
+    if (display) return display;
+  }
+  return "Profession non renseignée";
+}
+
+const btnRechercheFHIR = document.getElementById("btnExecuterRechercheFHIR");
+btnRechercheFHIR.addEventListener("click", async () => {
+  const family = document.getElementById("searchProFamily").value.trim();
+  const given = document.getElementById("searchProGiven").value.trim();
+  const res = document.getElementById("resultatsRechercheFHIR");
+  if (family.length < 2 || given.length < 2) { afficherBulle("Veuillez renseigner le nom et le prénom.", "warning"); return; }
+  const user = auth.currentUser;
+  if (!user) { afficherBulle("Vous devez être connecté pour effectuer cette recherche.", "warning"); return; }
+
+  btnRechercheFHIR.disabled = true;
+  btnRechercheFHIR.textContent = "Recherche...";
+  messageRechercheFHIR("Recherche en cours dans l'annuaire santé...");
+  try {
+    const idToken = await user.getIdToken();
+    const params = new URLSearchParams({ family, given });
+    const response = await fetch(`${URL_RECHERCHE_PRO}?${params.toString()}`, {
+      method: "GET",
+      headers: { "Accept": "application/json", "Authorization": `Bearer ${idToken}` }
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error || data?.message || `Erreur HTTP ${response.status}`);
+    if (!data || data.success !== true) throw new Error(data?.error || "Réponse inattendue du serveur.");
+    if (data.resourceType && data.resourceType !== "Bundle") throw new Error("Format FHIR inattendu.");
+
+    const entries = Array.isArray(data.entry) ? data.entry : [];
+    res.replaceChildren();
+    if (entries.length === 0) { messageRechercheFHIR("Aucun praticien correspondant à cette recherche."); return; }
+
+    entries.forEach(entry => {
+      const resource = entry.resource || {};
+      const nom = obtenirNomPraticien(resource);
+      const profession = obtenirProfessionPraticien(resource);
+      const identifiant = resource.identifier?.find(i => i.value)?.value || "";
+
+      const div = document.createElement("div");
+      div.className = "pro-resultat";
+      const titre = document.createElement("strong");
+      titre.textContent = nom || "Nom non renseigné";
+      const sous = document.createElement("div");
+      sous.style.cssText = "font-size:13px;color:var(--muted);margin-top:3px;";
+      sous.textContent = profession;
+      div.append(titre, sous);
+      if (identifiant) {
+        const idd = document.createElement("div");
+        idd.style.cssText = "font-size:12px;color:var(--muted);margin-top:3px;";
+        idd.textContent = "Identifiant : " + identifiant;
+        div.appendChild(idd);
+      }
+      div.addEventListener("click", () => {
+        document.getElementById("proNom").value = nom || "";
+        document.getElementById("proProfession").value = profession !== "Profession non renseignée" ? profession : "";
+        res.style.display = "none";
+        afficherBulle("Praticien sélectionné. Vous pouvez compléter sa fiche.", "success");
+      });
+      res.appendChild(div);
+    });
+    const compteur = document.createElement("div");
+    compteur.style.cssText = "padding:9px 12px;font-size:12px;color:var(--muted);text-align:center;background:var(--field);";
+    compteur.textContent = `${entries.length} résultat(s) trouvé(s)`;
+    res.appendChild(compteur);
+    res.style.display = "block";
+  } catch (err) {
+    console.error("Erreur recherche API e-Santé :", err);
+    messageRechercheFHIR("La recherche n'a pas pu aboutir : " + (err.message || "Erreur inconnue."), "late");
+  } finally {
+    btnRechercheFHIR.disabled = false;
+    btnRechercheFHIR.textContent = "Rechercher";
+  }
+});
+["searchProFamily", "searchProGiven"].forEach(id => {
+  document.getElementById(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); btnRechercheFHIR.click(); }
+  });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  document.getElementById("modalActionsPro").classList.remove("show");
+  fermerModalPro();
+});
+mettreAJourAffichageEtTexteBrut();
+window.rafraichirPros = mettreAJourAffichageEtTexteBrut;
 
 /* =====================================================================
    📎 DOCUMENTS D'ENTRÉE

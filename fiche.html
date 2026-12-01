@@ -4522,6 +4522,7 @@ document.getElementById("sexe").textContent = "Femme";
     document.getElementById("allergies").value = patient.allergies || "aucune";
     document.getElementById("vigilances").value = patient.vigilances || "aucune";
     document.getElementById("medtraitant").value = patient.medtraitant || "";
+    try { chargerProsDepuisTexte(patient.medtraitant); } catch (e) { console.warn("Lecture des professionnels de santé :", e); }
     document.getElementById("importanceAllergies").checked = patient.importanceAllergies === true;
     
 
@@ -8960,6 +8961,35 @@ async function marquerExamenLu(index) {
 
 let listeProsData = [];
 let indexProEnCoursEdition = null;
+let chargementPros = false;   // vrai pendant la relecture du texte enregistré (rien n'est ré-écrit)
+
+// Relit le texte enregistré dans « medtraitant » pour réafficher les professionnels existants
+function parserProsTexte(texte) {
+  const brut = String(texte || "").replace(/\r/g, "").trim();
+  if (!brut) return [];
+  if (!/^---\s*Pro\s*\d+\s*---/m.test(brut)) {   // ancien texte libre : conservé dans un seul professionnel
+    return [{ nom: brut.replace(/\s*\n+\s*/g, " — "), profession: "", coordonnees: "", notes: "" }];
+  }
+  const cles = { "Nom": "nom", "Profession": "profession", "Coordonnées": "coordonnees", "Notes": "notes" };
+  return brut.split(/^---\s*Pro\s*\d+\s*---\s*$/m).map(b => b.trim()).filter(Boolean).map(bloc => {
+    const pro = { nom: "", profession: "", coordonnees: "", notes: "" };
+    let cle = null;
+    bloc.split("\n").forEach(l => {
+      const m = l.match(/^(Nom|Profession|Coordonnées|Notes)\s*:\s?(.*)$/);
+      if (m) { cle = cles[m[1]]; pro[cle] = m[2]; }
+      else if (cle) pro[cle] += "\n" + l;
+    });
+    Object.keys(pro).forEach(k => { pro[k] = pro[k].trim(); });
+    return pro;
+  }).filter(p => p.nom || p.profession || p.coordonnees || p.notes);
+}
+function chargerProsDepuisTexte(texte) {
+  chargementPros = true;
+  try {
+    listeProsData = parserProsTexte(texte);
+    mettreAJourAffichageEtTexteBrut();
+  } finally { chargementPros = false; }
+}
 
 const URL_RECHERCHE_PRO =
     "https://gesturg2-server.onrender.com/api/esante/practitioners";
@@ -9419,8 +9449,10 @@ function mettreAJourAffichageEtTexteBrut() {
 
     container.appendChild(message);
 
-    champMed.value = "";
-    champMed.dispatchEvent(new Event("change"));
+    if (!chargementPros) {
+      champMed.value = "";
+      champMed.dispatchEvent(new Event("change"));
+    }
 
     return;
   }
@@ -9519,9 +9551,10 @@ function mettreAJourAffichageEtTexteBrut() {
   });
 
   // Mise à jour du champ historique utilisé par le reste de l'application
-  champMed.value = texteBrutGlobal.trim();
-
-  champMed.dispatchEvent(new Event("change"));
+  if (!chargementPros) {
+    champMed.value = texteBrutGlobal.trim();
+    champMed.dispatchEvent(new Event("change"));
+  }
 }
 
 
