@@ -276,6 +276,28 @@ body {
 }
 
 
+/* Affichage des images enregistrées dans Firestore */
+.imageDocument {
+    display: block;
+    max-width: none;
+    max-height: none;
+    height: auto;
+    object-fit: contain;
+    transform-origin: center center;
+    box-shadow: 0 4px 18px rgba(0,0,0,.16);
+    background: #fff;
+}
+
+.imagePage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 100%;
+    min-height: 100%;
+    padding: 8px;
+}
+
+
 .pdfPage {
 
     position: relative;
@@ -808,6 +830,12 @@ let pdfBlob =
 let pdfUrl =
     null;
 
+let mimeDocument =
+    "application/pdf";
+
+let imageDocument =
+    null;
+
 let nomDocument =
     "Document.pdf";
 
@@ -824,7 +852,7 @@ let rotation =
 
 let authResolue = false;          // Firebase Auth a répondu
 let chargementLance = false;      // chargerDocument() déjà exécuté
-let documentCharge = false;       // un PDF est affiché
+let documentCharge = false;       // un document est affiché
 let messagePdfEnAttente = null;   // message "charger-pdf" reçu AVANT la fin de l'auth
 let timerAttente = null;
 
@@ -846,6 +874,10 @@ const printButton =
     document.getElementById(
         "printButton"
     );
+
+if (!estElectron) {
+    printButton.classList.add("hidden");
+}
 
 
 
@@ -1169,44 +1201,105 @@ async function rendrePage(
 
 async function chargerBlob(
     blob,
-    nom
+    nom,
+    mimeForce = null
 ) {
 
-    pdfBlob =
-        blob;
-
-
-    definirTitre(
-        nom
-    );
-
-
-    if (pdfUrl) {
-
-        URL.revokeObjectURL(
-            pdfUrl
-        );
-
+    if (!(blob instanceof Blob)) {
+        blob = new Blob([blob], { type: mimeForce || "application/pdf" });
     }
 
+    mimeDocument = (
+        mimeForce ||
+        blob.type ||
+        "application/pdf"
+    ).toLowerCase().split(";")[0].trim();
 
-    pdfUrl =
-        URL.createObjectURL(
-            blob
-        );
+    // Les anciens enregistrements sans MIME restent considérés comme des PDF.
+    if (!mimeDocument || mimeDocument === "application/octet-stream") {
+        mimeDocument = "application/pdf";
+    }
 
+    pdfBlob = blob.type === mimeDocument
+        ? blob
+        : new Blob([blob], { type: mimeDocument });
 
-    const arrayBuffer =
-        await blob.arrayBuffer();
+    definirTitre(nom || (mimeDocument.startsWith("image/") ? "Image.jpg" : "Document.pdf"));
 
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(pdfBlob);
 
-    await chargerDonneesPDF(
-        new Uint8Array(
-            arrayBuffer
-        )
-    );
+    // Réinitialisation de l'ancien rendu.
+    if (pdfDocument) {
+        try { await pdfDocument.destroy(); } catch (_) {}
+        pdfDocument = null;
+    }
+    imageDocument = null;
+    pagesContainer.replaceChildren();
+    rotation = 0;
+    zoom = 1.25;
+    mettreAJourZoom();
 
+    if (mimeDocument === "application/pdf" || mimeDocument.includes("pdf")) {
+        documentStatus.textContent = "Chargement du PDF...";
+        const arrayBuffer = await pdfBlob.arrayBuffer();
+        await chargerDonneesPDF(new Uint8Array(arrayBuffer));
+        return;
+    }
+
+    if (mimeDocument.startsWith("image/")) {
+        await afficherImage(pdfUrl, mimeDocument);
+        documentCharge = true;
+        clearTimeout(timerAttente);
+        masquerLoader();
+        return;
+    }
+
+    throw new Error(`Format non pris en charge : ${mimeDocument}`);
 }
+
+
+async function afficherImage(url, mime) {
+    afficherLoader("Affichage de l'image...");
+
+    const img = new Image();
+    img.className = "imageDocument";
+    img.alt = nomDocument;
+    const chargementImage = new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error("Image illisible"));
+    });
+
+    const page = document.createElement("div");
+    page.className = "imagePage";
+    page.appendChild(img);
+    pagesContainer.replaceChildren(page);
+    img.src = url;
+
+    try {
+        await chargementImage;
+        imageDocument = img;
+        documentStatus.textContent = `Image • ${mime.replace("image/", "").toUpperCase()} • ${img.naturalWidth} × ${img.naturalHeight} px`;
+        appliquerTransformationsImage();
+        masquerLoader();
+    } catch (error) {
+        afficherErreur("Impossible d'afficher cette image. Le fichier est peut-être endommagé ou son format n'est pas pris en charge.");
+        throw error;
+    }
+}
+
+
+function appliquerTransformationsImage() {
+    if (!imageDocument) return;
+    const largeur = imageDocument.naturalWidth * zoom;
+    const hauteur = imageDocument.naturalHeight * zoom;
+    imageDocument.style.width = `${largeur}px`;
+    imageDocument.style.height = `${hauteur}px`;
+    imageDocument.style.transform = `rotate(${rotation}deg)`;
+    mettreAJourZoom();
+}
+
+
 function ouvrirDbTemp() {
     return new Promise((resolve, reject) => {
         const req = indexedDB.open("gesturg2-temp-pdfs", 1);
@@ -1495,31 +1588,35 @@ if (!nom) {
 
 
     /* =================================================
-       PDF BASE64
+       FICHIER BASE64 : PDF OU IMAGE
+       Le MIME est enregistré dans data.mime.
+       Les anciens documents sans MIME restent des PDF.
     ================================================= */
 
     if (data.pdfBase64) {
 
-        const blob =
-            b64toBlob(
-                data.pdfBase64,
-                "application/pdf"
-            );
+        const mime =
+            (typeof data.mime === "string" && data.mime.trim())
+                ? data.mime.trim().toLowerCase()
+                : "application/pdf";
 
+        const blob = b64toBlob(data.pdfBase64, mime);
 
-        await chargerBlob(
-            blob,
-            nom
-        );
+        const extension = mime.startsWith("image/")
+            ? (mime.split("/")[1] || "jpg").replace("jpeg", "jpg")
+            : "pdf";
 
+        const nomFichier = /\.[a-z0-9]{2,5}$/i.test(nom)
+            ? nom
+            : `${nom}.${extension}`;
 
+        await chargerBlob(blob, nomFichier, mime);
         return;
-
     }
 
 
     throw new Error(
-        "Ce document ne contient aucun PDF."
+        "Ce document ne contient aucun fichier exploitable."
     );
 
 }
@@ -1768,8 +1865,8 @@ if (fileUrl) {
 
     await chargerBlob(
         blob,
-        nomPDF ||
-        "Document.pdf"
+        nomPDF || (blob.type && blob.type.startsWith("image/") ? "Image" : "Document.pdf"),
+        blob.type || "application/pdf"
     );
 
     return;
@@ -1910,15 +2007,14 @@ async function traiterMessagePdf(data) {
                     data.data
                 ],
                 {
-                    type:
-                        "application/pdf"
+                    type: data.mime || data.mimeType || "application/pdf"
                 }
             );
 
         await chargerBlob(
             blob,
-            data.nom ||
-            "Document.pdf"
+            data.nom || (String(data.mime || "").startsWith("image/") ? "Image.jpg" : "Document.pdf"),
+            data.mime || data.mimeType || "application/pdf"
         );
 
     }
@@ -2032,7 +2128,8 @@ document
                     zoom + .15
                 );
 
-            await rendrePDF();
+            if (imageDocument) appliquerTransformationsImage();
+            else await rendrePDF();
 
         }
     );
@@ -2056,7 +2153,8 @@ document
                     zoom - .15
                 );
 
-            await rendrePDF();
+            if (imageDocument) appliquerTransformationsImage();
+            else await rendrePDF();
 
         }
     );
@@ -2077,7 +2175,8 @@ document
             zoom =
                 1.25;
 
-            await rendrePDF();
+            if (imageDocument) appliquerTransformationsImage();
+            else await rendrePDF();
 
         }
     );
@@ -2102,7 +2201,8 @@ document
                 ) %
                 360;
 
-            await rendrePDF();
+            if (imageDocument) appliquerTransformationsImage();
+            else await rendrePDF();
 
         }
     );
@@ -2236,8 +2336,31 @@ printButton.addEventListener("click", async () => {
             printButton.disabled = true;
             printButton.innerHTML = "⏳ Préparation...";
 
+            let blobPourImpression = pdfBlob;
+
+            // Le pont Electron reçoit un PDF ; les images sont converties en PDF A4.
+            if (mimeDocument.startsWith("image/")) {
+                const zone = document.createElement("div");
+                zone.style.width = "190mm";
+                zone.style.minHeight = "10mm";
+                zone.style.display = "flex";
+                zone.style.alignItems = "center";
+                zone.style.justifyContent = "center";
+                const img = document.createElement("img");
+                img.src = pdfUrl;
+                img.style.maxWidth = "100%";
+                img.style.maxHeight = "275mm";
+                img.style.objectFit = "contain";
+                zone.appendChild(img);
+                blobPourImpression = await html2pdf().set({
+                    margin: 10,
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+                }).from(zone).outputPdf("blob");
+            }
+
             const arrayBuffer =
-                await pdfBlob.arrayBuffer();
+                await blobPourImpression.arrayBuffer();
 
             await window.electronPrint.ouvrir({
 
@@ -2301,7 +2424,7 @@ printButton.addEventListener("click", async () => {
 
 
     /*
-     * Ouverture du PDF dans un nouvel onglet.
+     * Ouverture du document (PDF ou image) dans un nouvel onglet.
      */
 
     const fenetre =
