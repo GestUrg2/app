@@ -3363,7 +3363,7 @@ function planifier() { clearTimeout(timerPlan); timerPlan = setTimeout(resoudre,
 function construire(p, h) {
   const exs = Array.isArray(h.examens) ? h.examens : [];
   return {
-    id: p.id, nom: p.nom || "", prenom: p.prenom || "", pdc: p.pdcStatut || "", hospiId: h.id, roles: rolesDe(h),
+    id: p.id, nom: p.nom || "", prenom: p.prenom || "", pdc: h.pdcStatut || "", hospiId: h.id, roles: rolesDe(h),
     nonLus: exs.filter(e => e && e.realise && Array.isArray(e.luPar) && !e.luPar.includes(uid)).length,
     aFaire: exs.filter(e => e && !e.realise).length,
     sortie: !!h.hospitalisationTerminee
