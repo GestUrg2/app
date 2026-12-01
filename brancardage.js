@@ -75,7 +75,13 @@ export function creerMoteur(db, fb, { notifier } = {}) {
   /* Écoute en direct : brancardiers disponibles + nombre de demandes en attente */
   function ecouterDispo(cb) {
     const st = { affs: [], statuts: {}, courses: [], users: {} };
-    const go = () => cb({ ...libres(st), attente: st.courses.filter(c => c.statut === "en_attente").length });
+    let tm = null;
+    const go = () => {
+      const r = { ...libres(st), attente: st.courses.filter(c => c.statut === "en_attente").length };
+      cb(r);
+      /* demande en attente + brancardier libre (il vient de se libérer, ou sa prise de service commence) : on affecte, sans action de sa part */
+      if (r.attente && r.libres.length) { clearTimeout(tm); tm = setTimeout(dispatcher, 400 + Math.random() * 1200); }
+    };
     const err = e => console.warn("brancardage", e);
     getDocs(collection(db, "medecins")).then(s => { s.docs.forEach(d => st.users[d.id] = d.data().nom || d.id); go(); }).catch(err);
     const off = [
@@ -83,7 +89,7 @@ export function creerMoteur(db, fb, { notifier } = {}) {
       onSnapshot(collection(db, "brancardiers"), s => { st.statuts = {}; s.docs.forEach(d => st.statuts[d.id] = d.data()); go(); }, err),
       onSnapshot(query(C(), where("statut", "in", ACTIVES)), s => { st.courses = s.docs.map(d => ({ id: d.id, ...d.data() })); go(); }, err)
     ];
-    const t = setInterval(go, 60000);
+    const t = setInterval(go, 30000);
     return () => { off.forEach(f => f()); clearInterval(t); };
   }
 

@@ -1841,6 +1841,7 @@ function initBrancard(){
     onSnapshot(query(collection(db,"affectations"), where("uid","==",uid)), s => { BR.affs = s.docs.map(d => d.data()); brRendre(); }, err),
     onSnapshot(doc(db,"brancardiers",uid), s => { BR.stat = s.exists() ? s.data() : {}; brRendre(); }, err)
   ];
+  BR.off.push(BR.moteur.ecouterDispo(() => {}));
   BR.timer = setInterval(brRendre, 30000);
   brRendre();
 }
@@ -1938,6 +1939,10 @@ onAuthStateChanged(auth, async (user) => {
   masquerAccesRefuse();
   document.getElementById("appRoot").classList.add("active");
 
+  try{
+    const q = await getDocs(query(collection(db,"affectations"), where("uid","==",user.uid), where("poste","==","brancardage")));
+    state.brancardier = !q.empty;
+  }catch(e){ console.warn("Brancardage : détection impossible", e); }
   buildTabbar();
   updateProfilePanel();
   updateNotifButtonUI();
@@ -1959,7 +1964,7 @@ if (
   if (state.pages.declenchementsSAMU === true){
     initSmur();
   }
-  if (state.pages.brancardage === true){
+  if (state.pages.brancardage === true || state.brancardier === true){
     initBrancard();
   }
   if (state.pages.bureau === true){
@@ -2044,7 +2049,7 @@ function renderAll(){
 ========================================================= */
 function tabEstAutorise(tab){
   // un onglet sans pageKey est visible dès que l'app elle-même est autorisée
-  return !tab.pageKey || state.pages[tab.pageKey] === true;
+  return !tab.pageKey || state.pages[tab.pageKey] === true || (tab.pageKey === "brancardage" && state.brancardier === true);
 }
 
 function buildTabbar(){
