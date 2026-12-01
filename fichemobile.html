@@ -693,6 +693,22 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
   .sheet.open{ transform:translate(-50%,0); }
 }
 </style>
+<style id="br-style">
+.br-top{margin-bottom:14px}.br-lbl{font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:8px}
+.br-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.br-st{min-height:46px;padding:4px 2px;font-size:.78rem;font-weight:700;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px}
+.br-st.on{color:#fff;background:var(--primary);border-color:var(--primary)}.br-st:disabled{opacity:.4}
+.br-warn{margin:10px 0 0;padding:9px 12px;border-radius:10px;font-size:.85rem;font-weight:600;color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn-line)}
+.br-ms{margin-bottom:14px;display:grid;gap:12px}
+.br-row{display:flex;justify-content:space-between;align-items:center}.br-t{font-size:.85rem;color:var(--muted);font-weight:600}
+.br-pill{display:inline-flex;padding:4px 11px;border-radius:999px;font-size:.78rem;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.br-pt{margin:0;font-size:1.25rem}
+.br-trk{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:12px;background:var(--field);border-radius:12px;border:1px solid var(--line-soft)}
+.br-trk small{display:block;font-size:.72rem;font-weight:600;color:var(--muted)}.br-trk b{font-size:1rem}.br-ar{font-size:1.3rem;color:var(--primary)}
+.br-chips{display:flex;flex-wrap:wrap;gap:6px}.br-note{margin:0;padding:10px 12px;border-radius:10px;background:var(--warn-soft);font-size:.9rem}.br-meta{margin:0;font-size:.8rem;color:var(--muted)}
+.br-cta{width:100%;min-height:52px;font-size:1rem}
+.br-hh{margin:18px 0 6px;font-size:.78rem;font-weight:700;color:var(--muted)}.br-hi{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line-soft);font-size:.9rem}
+</style>
 </head>
 <body>
 
@@ -945,6 +961,9 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
       <div id="smurContent"></div>
     </section>
 
+    <!-- -------- BRANCARDAGE (brancardier) -------- -->
+    <section class="view" id="view-brancard"><div id="brContent"></div></section>
+
   </main>
 
   <div class="tabbar" id="tabbarEl"></div>
@@ -1076,7 +1095,11 @@ import {
   updateDoc,
   setDoc,
   deleteDoc,
-  serverTimestamp
+  serverTimestamp,
+  addDoc,
+  writeBatch,
+  runTransaction,
+  deleteField
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 import {
@@ -1085,6 +1108,8 @@ import {
   deleteToken,
   onMessage
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging.js";
+
+import { creerMoteur, libres as brLibres, POSITIONS as BR_POS, ETAPES as BR_ET, ms as brMs } from "./brancardage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBKp5-7NNy0Gyl0tNbDgD-BxucYdg8ArWo",
@@ -1201,6 +1226,7 @@ const TABS_CONFIG = [
   { id:"recherche",  icon:"🔍", label:"Recherche" },
   { id:"scan",       icon:"📷", label:"Scan" },
   { id:"agenda",     icon:"📅", label:"Agenda" },
+  { id:"brancard", icon:"🛏️", label:"Brancardage", pageKey:"brancardage", badgeId:"tabBadgeBr" },
   { id:"smur",       icon:"🚨", label:"SMUR", pageKey:"declenchementsSAMU", badgeId:"tabBadgeSmur" },
   { id:"appels",     icon:"📣", label:"Appels", pageKey:"bureau" },
   { id:"stats",      icon:"📊", label:"Stats" },
@@ -1767,7 +1793,7 @@ document.getElementById("btnLogout").addEventListener("click", async () => {
   stopMessagerieBadgeFrame();
   stopAgenda();
   await geoArreter(true);
-  stopSmur();
+  stopSmur(); stopBrancard();
   await signOut(auth);
 });
 
@@ -1789,6 +1815,89 @@ document.getElementById("btnAccessDeniedLogout").addEventListener("click", async
   masquerAccesRefuse();
   await signOut(auth);
 });
+
+/* =========================================================
+   BRANCARDAGE — onglet brancardier (visible si state.pages.brancardage === true)
+   - Statut : Disponible / En départ / En transfert / Indispo
+   - Mission affectée : patient, position, départ → arrivée, bâtiment, délai, précisions
+   - Alerte (vibration + toast) à chaque nouvelle mission ; le moteur est dans brancardage.js
+========================================================= */
+const BR = { started:false, moteur:null, courses:[], affs:[], stat:{}, vus:new Set(), premier:true, off:[], timer:null };
+const brEsc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brHm = t => { const n = brMs(t); return n ? new Date(n).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : ""; };
+const brMa = () => BR.courses.find(c => ["affecte","depart","transfert"].includes(c.statut));
+
+function initBrancard(){
+  if (BR.started) return;
+  BR.started = true;
+  const uid = auth.currentUser.uid, err = e => console.warn("Brancardage", e);
+  BR.moteur = creerMoteur(db, { collection, doc, addDoc, getDoc, getDocs, setDoc, onSnapshot, query, where, runTransaction, serverTimestamp, writeBatch, deleteField }, { notifier: () => {} });
+  document.getElementById("brContent").addEventListener("click", brClic);
+  BR.off = [
+    onSnapshot(query(collection(db,"brancardages"), where("uid","==",uid)), s => {
+      BR.courses = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => brMs(b.heures?.affecte) - brMs(a.heures?.affecte));
+      brDetecter(); brRendre();
+    }, err),
+    onSnapshot(query(collection(db,"affectations"), where("uid","==",uid)), s => { BR.affs = s.docs.map(d => d.data()); brRendre(); }, err),
+    onSnapshot(doc(db,"brancardiers",uid), s => { BR.stat = s.exists() ? s.data() : {}; brRendre(); }, err)
+  ];
+  BR.timer = setInterval(brRendre, 30000);
+  brRendre();
+}
+
+function stopBrancard(){
+  BR.off.forEach(f => f()); clearInterval(BR.timer);
+  Object.assign(BR, { started:false, moteur:null, courses:[], affs:[], stat:{}, vus:new Set(), premier:true, off:[], timer:null });
+  const c = document.getElementById("brContent"); if (c) c.innerHTML = "";
+}
+
+function brDetecter(){
+  const nouv = BR.courses.filter(c => c.statut === "affecte" && !BR.vus.has(c.id));
+  nouv.forEach(c => BR.vus.add(c.id));
+  if (BR.premier){ BR.premier = false; return; }
+  if (nouv.length){ try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){} toast("🛏 Nouvelle mission de brancardage"); }
+}
+
+async function brClic(e){
+  const b = e.target.closest("[data-br]"); if (!b || b.disabled) return;
+  const a = b.dataset.br, uid = auth.currentUser.uid, mi = brMa(), nom = state.currentUserInfo?.nom || "";
+  b.disabled = true;
+  try{
+    if ((a === "disponible" && mi && mi.statut === "transfert") || a === "termine") await BR.moteur.avancer(mi.id, uid, "termine", mi.arrivee);
+    else if (a === "disponible" || a === "indispo") await BR.moteur.setStatut(uid, nom, a);
+    else if (mi && (a === "depart" || a === "transfert")) await BR.moteur.avancer(mi.id, uid, a);
+  }catch(err){ console.error(err); toast("Action impossible, réessayez","error"); }
+  brRendre();
+}
+
+function brRendre(){
+  const el = document.getElementById("brContent"); if (!el) return;
+  const uid = auth.currentUser?.uid, mi = brMa(), cur = mi ? mi.statut : null, st = BR.stat.statut || "disponible";
+  document.querySelectorAll('[id="tabBadgeBr"]').forEach(b => { b.textContent = "!"; b.classList.toggle("hidden", !BR.courses.some(c => c.statut === "affecte")); });
+  const enService = brLibres({ affs:BR.affs, statuts:{}, courses:[], users:{} }).tous.some(x => x.uid === uid);
+  const pill = (t,c) => `<span class="br-pill" style="--c:${c}">${t}</span>`;
+  const btn = (k, ok, label) => `<button class="br-st ${(mi ? cur : st) === k ? "on" : ""}" data-br="${k}" ${ok ? "" : "disabled"}>${label}</button>`;
+  let h = `<div class="card pad br-top"><div class="br-lbl">Mon statut</div><div class="br-seg">`
+    + btn("disponible", !mi || cur === "transfert", "Disponible") + btn("depart", !!mi && cur === "affecte", "En départ")
+    + btn("transfert", !!mi && cur === "depart", "En transfert") + btn("indispo", !mi, "Indispo") + `</div>`
+    + (enService ? "" : `<p class="br-warn">Vous n’êtes pas affecté(e) au brancardage en ce moment : aucune mission ne vous sera attribuée.</p>`) + `</div>`;
+  if (mi){
+    const nxt = { affecte:["depart","Je pars chercher le patient"], depart:["transfert","Patient pris en charge : transfert"], transfert:["termine","Patient arrivé : terminer la mission"] }[mi.statut];
+    h += `<div class="card pad br-ms"><div class="br-row">${pill(BR_ET[mi.statut],"#0b6fa4")}<span class="br-t">${brHm(mi.heures?.affecte)}</span></div>`
+      + `<h2 class="br-pt">${brEsc(mi.patientNom || "Patient")}</h2>`
+      + `<div class="br-trk"><div><small>Départ</small><b>${brEsc(mi.depart)}</b></div><div class="br-ar">→</div><div><small>Arrivée</small><b>${brEsc(mi.arrivee)}</b></div></div>`
+      + `<div class="br-chips">${pill(brEsc(BR_POS[mi.position] || "—"),"#6b3fc4")}${mi.changeBat ? pill("Changement de bâtiment","#c2410c") : ""}${mi.delaiMin ? pill("≈ " + mi.delaiMin + " min","#16784a") : ""}</div>`
+      + (mi.commentaire ? `<p class="br-note">${brEsc(mi.commentaire)}</p>` : "")
+      + `<p class="br-meta">Demandé par ${brEsc(mi.demandeurNom || "—")} à ${brHm(mi.heures?.demande)}${mi.etaArrivee ? " · arrivée estimée " + brHm(mi.etaArrivee) : ""}</p>`
+      + (nxt ? `<button class="btn-notif br-cta" data-br="${nxt[0]}">${nxt[1]}</button>` : "") + `</div>`;
+  }else{
+    h += `<div class="sm-big ${st === "indispo" ? "" : "ok"}"><div class="ic">${ICN("bed","i")}</div><h2>${st === "indispo" ? "Vous êtes indisponible" : "Aucune mission en cours"}</h2><p>${st === "indispo" ? "Repassez « Disponible » pour recevoir des missions." : "Vous serez prévenu(e) dès qu’un brancardage vous est attribué."}</p></div>`;
+  }
+  const auj = new Date().toDateString();
+  const fin = BR.courses.filter(c => ["termine","annule"].includes(c.statut) && new Date(brMs(c.heures?.affecte)).toDateString() === auj).slice(0,8);
+  if (fin.length) h += `<div class="br-hh">Aujourd’hui</div>` + fin.map(c => `<div class="br-hi"><span>${brHm(c.heures?.affecte)} · ${brEsc(c.depart)} → ${brEsc(c.arrivee)}</span><small>${BR_ET[c.statut]}</small></div>`).join("");
+  el.innerHTML = h;
+}
 
 onAuthStateChanged(auth, async (user) => {
   if (!user){
@@ -1849,6 +1958,9 @@ if (
   initAgenda();
   if (state.pages.declenchementsSAMU === true){
     initSmur();
+  }
+  if (state.pages.brancardage === true){
+    initBrancard();
   }
   if (state.pages.bureau === true){
     await initAppels();
