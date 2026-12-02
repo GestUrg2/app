@@ -496,6 +496,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
 .examen-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--st)}
 .examen-badge.a-faire{--st:var(--primary);--st-soft:var(--primary-soft)}
 .examen-badge.realise{--st:var(--ok);--st-soft:var(--ok-soft)}
+.exam-dest{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--dest);background:color-mix(in srgb,var(--dest) 10%,#fff);border:1px solid color-mix(in srgb,var(--dest) 30%,#fff)}
+.exam-dest-select{flex:none;max-width:44%;min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid var(--line-soft);background:#fff;font:inherit;font-size:14px}
 .btn-loupe{
   appearance:none;width:44px;height:44px;display:inline-grid;place-items:center;padding:0;
   color:var(--primary);background:#fff;border:1px solid var(--line);border-radius:12px;cursor:pointer;
@@ -2016,6 +2018,7 @@ import {
     projectId: "urgences-a8ed4"
   };
   import { examensDisponibles } from "./examens.js";
+  import { routerExamen, serviceDe, SERVICES } from "./routageExamens.js";
   import { construireHistoriqueOrd } from "./historique.js";
 const API_BASE =
 "https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/medecins/records?limit=100";
@@ -5163,9 +5166,11 @@ function ajouterExamen(type) {
   const deja = examensSelectionnes.find(ex => ex.type === type);
   if (deja) return;
 
+  const categorie = categorieDe(type);
   examensSelectionnes.push({
     type,
-    commentaire: ""
+    commentaire: "",
+    service: routerExamen(type, categorie).service
   });
 document.getElementById("resultatsExamens").innerHTML = ""; 
   document.getElementById("searchExamen").value = "";
@@ -5177,6 +5182,17 @@ function normaliser(texte) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 }
+function categorieDe(type) {
+  return examensDisponibles.find(e => e.type === type)?.categorie || "";
+}
+window.modifierService = function(index, value) {
+  if (SERVICES[value]) examensSelectionnes[index].service = value;
+  afficherExamensSelectionnes();
+};
+function badgeService(service) {
+  const s = SERVICES[service] || SERVICES.autre;
+  return `<span class="exam-dest" style="--dest:${s.couleur}">${s.icone} ${s.label}</span>`;
+}
 function afficherExamensSelectionnes() {
   const container = document.getElementById("examensSelectionnes");
   container.innerHTML = "";
@@ -5186,6 +5202,9 @@ function afficherExamensSelectionnes() {
 
     div.innerHTML = `
       <strong>${ex.type}</strong>
+      <select class="exam-dest-select" onchange="modifierService(${index}, this.value)" title="Service destinataire">
+        ${Object.entries(SERVICES).map(([k, v]) => `<option value="${k}" ${ex.service === k ? "selected" : ""}>${v.icone} ${v.label}</option>`).join("")}
+      </select>
       <input type="text" placeholder="Commentaire..." 
         value="${ex.commentaire}" 
         onchange="modifierCommentaire(${index}, this.value)" />
@@ -5241,6 +5260,7 @@ if (!hospiSnap.exists()) throw new Error("Hospitalisation introuvable");
   examensHospitalisation.push({
     type: ex.type,
     commentaire: ex.commentaire,
+    service: ex.service,
     dateDemande: date,
     realise: false
   });
@@ -6977,6 +6997,7 @@ async function chargerExamens() {
             
             <div>
               <strong>${ex.type || "N/A"}</strong>
+              <div style="margin-top:4px;">${badgeService(serviceDe(ex, categorieDe))}</div>
             </div>
 
             <div style="display:flex;align-items:center;gap:8px;">
@@ -7015,6 +7036,7 @@ currentExamenIndex = index;
   document.getElementById("examen-detail-content").innerHTML = `
     <div class="info-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
       <p><strong>Type</strong><span>${ex.type || "N/A"}</span></p>
+      <p><strong>Destination</strong><span>${badgeService(serviceDe(ex, categorieDe))}</span></p>
       <p><strong>Date de demande</strong><span>${ex.dateDemande || "Non renseignée"}</span></p>
       <p><strong>Statut</strong><span class="examen-badge ${ex.realise ? "realise" : "a-faire"}">${ex.realise ? "Réalisé" : "À réaliser"}</span></p>
       ${ex.realise ? `<p><strong>Date de réalisation</strong><span>${ex.dateRealisation || "Non renseignée"}</span></p>` : ""}
