@@ -308,7 +308,7 @@ kbd{padding:1px 6px;font:600 12px/1.4 var(--font);color:var(--ink);background:va
 }
 @media (hover:hover){.idcheck-tab:hover:not(.active){background:var(--primary-soft);color:var(--primary-d)}}
 .idcheck-tab.active{color:var(--primary);background:var(--primary-soft);border-bottom-color:var(--primary)}
-.idcheck-panel{display:none;min-height:0;position:relative;text-align:center;overflow:hidden;overflow:clip}
+.idcheck-panel{display:none;flex-shrink:0;min-height:0;position:relative;text-align:center;overflow:hidden;overflow:clip}
 @media (min-height:900px){.idcheck-panel{min-height:400px}}
 .idcheck-panel.active{display:block}
 .idcheck-badge-iframe-wrapper,.idcheck-password-iframe-wrapper{width:100%;max-width:540px;height:325px;margin:0 auto;overflow:hidden;overflow:clip;position:relative;border-radius:12px;flex-shrink:0}
@@ -316,7 +316,13 @@ kbd{padding:1px 6px;font:600 12px/1.4 var(--font);color:var(--ink);background:va
 .idcheck-badge-anim,.idcheck-password-anim{width:100%;height:325px;border:0;display:block;overflow:hidden;margin:0 auto}
 .idcheck-badge-hint,.idcheck-password-hint{margin:10px 0 12px;font-size:15px;color:var(--muted);text-align:center}
 .idcheck-badge-input{position:absolute;left:0;top:0;width:1px;height:1px;padding:0 !important;margin:0 !important;overflow:hidden;border:0 !important;opacity:0;min-height:0 !important;pointer-events:none;caret-color:transparent;font-size:16px}
-#idcheckPasswordInput{text-align:center;letter-spacing:.08em}
+#idcheckPasswordInput{display:block;width:100%;max-width:540px;margin:0 auto;text-align:center;letter-spacing:.08em}
+/* Écrans peu hauts : l'animation rétrécit pour que le champ reste visible (la carte défile en dernier recours) */
+@media (max-height:820px){
+  .idcheck-badge-iframe-wrapper,.idcheck-password-iframe-wrapper{height:200px}
+  .idcheck-badge-anim,.idcheck-password-anim{height:200px}
+  .idcheck-badge-anim.oversize,.idcheck-password-anim.oversize{height:225px;margin:-12px 0 0 -20px}
+}
 #idcheckError{min-height:38px;margin-top:10px;font-size:14px;line-height:18px;text-align:center;color:var(--late);flex-shrink:0}
 .idcheck-actions{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-shrink:0}
 .idcheck-actions[hidden]{display:none}
@@ -976,7 +982,11 @@ window.switchIdentityTab = function (tab) {
     document.getElementById("idcheckBadgeInput").value = "";
     setTimeout(focusIdentityBadgeInput, 50);
   } else {
-    setTimeout(() => document.getElementById("idcheckPasswordInput").focus({ preventScroll: true }), 50);
+    setTimeout(() => {
+      const pw = document.getElementById("idcheckPasswordInput");
+      pw.focus({ preventScroll: true });
+      pw.scrollIntoView({ block: "nearest" });
+    }, 50);
   }
 };
 
