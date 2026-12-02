@@ -1923,6 +1923,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
 
     <h3>Signature patient</h3>
 
+    <div id="listeAppareilsSignature" style="width:100%;margin:4px 0 14px;text-align:left;"><div style="font-weight:600;margin-bottom:8px;">Choisir un écran de signature connecté</div><div id="appareilsSignatureListe" style="display:grid;gap:8px;"><div style="color:#586a7e;font-size:14px;">Recherche des appareils disponibles…</div></div></div>
+
     <div id="qrcodeSignature"></div>
 
     <p>
@@ -2716,7 +2718,7 @@ function smartCalculer(hosp, p) {
   }
   if (!txt(hosp.circuit)) {
     let c = null, raison = "";
-    if (age !== null && age < 15) { c = "Pédiatrie"; raison = `patient de ${age} ans`; }
+    if (age !== null && age < 18) { c = "Pédiatrie"; raison = `patient de ${age} ans`; }
     else { const r = motif ? CIRCUITS_SUGGERES.find(x => x.re.test(motif)) : null; if (r) { c = r.v; raison = "d'après le motif"; } }
     if (c) {
       add({ id: "circuit-sug", sig: c, tone: "primary", kind: "Circuit", icone: "i-compass",
@@ -5541,26 +5543,99 @@ document
       afficherBulle("Erreur enregistrement refus", "error");
     }
 });
+let unsubscribeAppareilsSignature = null;
+
+function afficherAppareilsSignature(snapshot, signatureId) {
+  const liste = document.getElementById("appareilsSignatureListe");
+  if (!liste) return;
+
+  const maintenant = Date.now();
+  const appareils = [];
+  snapshot.forEach(s => {
+    const d = s.data() || {};
+    const dernier = d.dernierSignal?.toDate ? d.dernierSignal.toDate().getTime() : 0;
+    if (d.enLigne === true && dernier && maintenant - dernier < 65000) {
+      appareils.push({ id: s.id, ...d });
+    }
+  });
+
+  liste.replaceChildren();
+
+  if (!appareils.length) {
+    const vide = document.createElement("div");
+    vide.style.cssText = "padding:10px 12px;background:#f6f9fc;border:1px solid #d8e1ea;border-radius:10px;color:#586a7e;font-size:14px;";
+    vide.textContent = "Aucun iPad connecté pour le moment. Tu peux utiliser le QR code ci-dessous.";
+    liste.appendChild(vide);
+    return;
+  }
+
+  appareils.sort((a,b) => (a.nom || "").localeCompare(b.nom || "", "fr"));
+  appareils.forEach(appareil => {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "btn-id";
+    bouton.style.cssText = "width:100%;justify-content:flex-start;min-height:54px;text-align:left;";
+    bouton.innerHTML = '<span style="font-size:20px;margin-right:4px;">▣</span><span style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;"><strong></strong><small style="font-weight:400;color:#586a7e;">Écran connecté · ' +
+      (appareil.etat === "occupe" ? "occupé" : "disponible") + '</small></span>';
+    bouton.querySelector("strong").textContent = appareil.nom || "iPad sans nom";
+    bouton.disabled = appareil.etat === "occupe";
+    if (bouton.disabled) {
+      bouton.style.opacity = ".55";
+      bouton.title = "Cet écran est déjà utilisé";
+    } else {
+      bouton.addEventListener("click", async () => {
+        bouton.disabled = true;
+        bouton.textContent = "Envoi de la demande…";
+        try {
+          await updateDoc(doc(db, "appareils-signature", appareil.id), {
+            demandeSignatureId: signatureId,
+            demandeAt: serverTimestamp(),
+            etat: "demande"
+          });
+          document.getElementById("etatSignature").textContent =
+            "Demande envoyée à " + (appareil.nom || "l’iPad") + " — en attente de la signature…";
+          document.getElementById("qrcodeSignature").style.display = "none";
+        } catch (e) {
+          console.error("Transmission vers l’écran de signature :", e);
+          afficherBulle("Impossible de contacter cet écran. Réessaie ou utilise le QR code.", "error");
+          bouton.disabled = false;
+          bouton.textContent = "Réessayer";
+        }
+      });
+    }
+    liste.appendChild(bouton);
+  });
+}
+
 async function ouvrirModalSignature(url, signatureId){
-
-  document.getElementById(
-    "modalSignaturePatient"
-  ).style.display = "flex";
-
-  const qrDiv =
-    document.getElementById("qrcodeSignature");
-
+  document.getElementById("modalSignaturePatient").style.display = "flex";
+  const qrDiv = document.getElementById("qrcodeSignature");
   qrDiv.innerHTML = "";
+  qrDiv.style.display = "flex";
   window.signatureUrl = url;
 
-  new QRCode(qrDiv,{
-      text: url,
-      width:250,
-      height:250
-  });
+  new QRCode(qrDiv, { text: url, width:250, height:250 });
+
+  if (unsubscribeAppareilsSignature) unsubscribeAppareilsSignature();
+  unsubscribeAppareilsSignature = onSnapshot(
+    collection(db, "appareils-signature"),
+    snap => afficherAppareilsSignature(snap, signatureId),
+    err => {
+      console.error("Détection des écrans de signature :", err);
+      const liste = document.getElementById("appareilsSignatureListe");
+      if (liste) liste.textContent = "Détection des écrans indisponible. Utilise le QR code ci-dessous.";
+    }
+  );
 
   surveillerSignature(url, signatureId);
 }
+document.getElementById("btnAnnulerSignature")?.addEventListener("click", () => {
+  if (unsubscribeAppareilsSignature) {
+    unsubscribeAppareilsSignature();
+    unsubscribeAppareilsSignature = null;
+  }
+});
+
 function surveillerSignature(url, signatureId){
 window.signatureId=signatureId;
   const ref =

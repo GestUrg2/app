@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6fa4">
+<title>Écran de signature — GestUrg2</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#112336;background:#f4f8fb}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+header{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#fff;border-bottom:1px solid #d8e1ea}
+.brand{font-weight:750;color:#0b6fa4;font-size:18px}
+.device{font-size:14px;color:#586a7e}
+main{flex:1;min-height:0;display:grid;place-items:center;padding:24px}
+#accueil{width:min(650px,100%);padding:36px;background:#fff;border:1px solid #d8e1ea;border-radius:22px;box-shadow:0 12px 40px #102a4310;text-align:center}
+.logo{width:76px;height:76px;margin:0 auto 20px;border-radius:22px;background:#e3f1f9;color:#0b6fa4;display:grid;place-items:center;font-size:38px}
+h1{font-size:clamp(25px,4vw,36px);margin:0 0 12px}
+p{color:#586a7e;line-height:1.55;font-size:17px}
+input{width:100%;height:54px;padding:0 16px;border:1px solid #cbd7e2;border-radius:12px;font:inherit;font-size:18px;margin:12px 0}
+button{border:0;border-radius:12px;padding:15px 22px;background:#0b6fa4;color:#fff;font:600 16px inherit;cursor:pointer;min-height:50px}
+button:disabled{opacity:.5;cursor:default}
+.small{font-size:13px;color:#7a8b9b;margin-top:18px}
+#etat{margin-top:16px;font-size:14px;color:#586a7e}
+#cadreSignature{display:none;width:100%;height:100%;border:0;background:#fff}
+body.en-signature main{display:block;padding:0}
+body.en-signature #accueil{display:none}
+body.en-signature #cadreSignature{display:block}
+@media(max-width:600px){header{height:56px;padding:0 14px}.device{font-size:12px}main{padding:14px}#accueil{padding:26px 20px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">GestUrg2 · Signature patient</div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="device" id="nomAffiche">Configuration de l’écran…</div>
+    <button id="btnModifier" type="button" style="display:none;min-height:38px;padding:8px 12px;font-size:13px;background:#eef6fb;color:#0b6fa4;border:1px solid #cfe2ef">Modifier</button>
+  </div>
+</header>
+<main>
+  <section id="accueil">
+    <div class="logo">✍</div>
+    <h1>Écran de signature</h1>
+    <p id="message">Cet iPad est prêt à être configuré pour recevoir les demandes de signature de GestUrg2.</p>
+    <div id="configuration">
+      <label for="nomAppareil" style="display:block;text-align:left;font-weight:650">Nom de cet appareil</label>
+      <input id="nomAppareil" maxlength="40" placeholder="Ex. : iPad Accueil" autocomplete="off">
+      <button id="btnEnregistrer">Enregistrer et connecter cet écran</button>
+    </div>
+    <div id="etat">En attente de configuration.</div>
+    <div class="small">Laissez cette page ouverte pour que l’écran reste disponible.</div>
+  </section>
+  <iframe id="cadreSignature" title="Signature du patient" allow="clipboard-read; clipboard-write"></iframe>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, doc, setDoc, updateDoc, onSnapshot, getDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBKp5-7NNy0Gyl0tNbDgD-BxucYdg8ArWo",
+  authDomain: "urgences-a8ed4.firebaseapp.com",
+  projectId: "urgences-a8ed4"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const CLE_ID = "gesturg2_signature_device_id";
+const CLE_NOM = "gesturg2_signature_device_name";
+let appareilId = localStorage.getItem(CLE_ID);
+let nomAppareil = localStorage.getItem(CLE_NOM) || "";
+let derniereDemande = null;
+let unsubscribeDemande = null;
+let unsubscribeSignature = null;
+let heartbeat = null;
+let traitementEnCours = false;
+
+const nomInput = document.getElementById("nomAppareil");
+const etat = document.getElementById("etat");
+const cadre = document.getElementById("cadreSignature");
+nomInput.value = nomAppareil;
+
+function creerId() {
+  return (crypto.randomUUID ? crypto.randomUUID() :
+    "dev-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+}
+
+function afficherNom() {
+  document.getElementById("nomAffiche").textContent = nomAppareil || "Écran non configuré";
+  document.getElementById("btnModifier").style.display = appareilId ? "inline-flex" : "none";
+}
+
+async function signalerPresence() {
+  if (!appareilId) return;
+  await setDoc(doc(db, "appareils-signature", appareilId), {
+    nom: nomAppareil,
+    enLigne: true,
+    etat: traitementEnCours ? "occupe" : "disponible",
+    dernierSignal: serverTimestamp(),
+    plateforme: "iPad / navigateur"
+  }, { merge: true });
+}
+
+function afficherAccueil() {
+  document.body.classList.remove("en-signature");
+  cadre.src = "about:blank";
+  document.getElementById("accueil").style.display = "block";
+  document.getElementById("configuration").style.display = "none";
+  document.getElementById("message").textContent =
+    "Cet écran est connecté. Il affichera automatiquement la prochaine demande de signature envoyée depuis une fiche patient.";
+  etat.textContent = "● En ligne — en attente d’une demande";
+}
+
+async function traiterDemande(signatureId) {
+  if (!signatureId || signatureId === derniereDemande || traitementEnCours) return;
+  derniereDemande = signatureId;
+  traitementEnCours = true;
+  await signalerPresence();
+
+  const signatureRef = doc(db, "signatures-patient", signatureId);
+  try {
+    const snap = await getDoc(signatureRef);
+    if (!snap.exists()) throw new Error("Demande de signature introuvable.");
+    if (snap.data().signee) {
+      await libererEcran();
+      return;
+    }
+
+    document.body.classList.add("en-signature");
+    cadre.src = "signature-patient.html?id=" + encodeURIComponent(signatureId);
+
+    if (unsubscribeSignature) unsubscribeSignature();
+    unsubscribeSignature = onSnapshot(signatureRef, async signatureSnap => {
+      if (!signatureSnap.exists()) return;
+      const data = signatureSnap.data();
+      if (data.signee) {
+        etat.textContent = "Signature terminée.";
+        setTimeout(() => libererEcran(), 3500);
+      }
+    });
+  } catch (e) {
+    console.error(e);
+    etat.textContent = e.message || "Erreur lors de l’ouverture de la signature.";
+    await libererEcran();
+  }
+}
+
+async function libererEcran() {
+  if (unsubscribeSignature) {
+    unsubscribeSignature();
+    unsubscribeSignature = null;
+  }
+  document.body.classList.remove("en-signature");
+  cadre.src = "about:blank";
+  traitementEnCours = false;
+  derniereDemande = null;
+  try {
+    await updateDoc(doc(db, "appareils-signature", appareilId), {
+      demandeSignatureId: null,
+      etat: "disponible",
+      dernierSignal: serverTimestamp()
+    });
+  } catch (e) { console.warn("Libération de l’écran :", e); }
+  etat.textContent = "● En ligne — en attente d’une demande";
+}
+
+async function connecter(nouveauNom) {
+  nomAppareil = nouveauNom.trim();
+  if (!nomAppareil) {
+    etat.textContent = "Veuillez donner un nom à cet appareil.";
+    return;
+  }
+  appareilId = appareilId || creerId();
+  localStorage.setItem(CLE_ID, appareilId);
+  localStorage.setItem(CLE_NOM, nomAppareil);
+  afficherNom();
+
+  await setDoc(doc(db, "appareils-signature", appareilId), {
+    nom: nomAppareil,
+    enLigne: true,
+    etat: "disponible",
+    demandeSignatureId: null,
+    dernierSignal: serverTimestamp(),
+    plateforme: "iPad / navigateur"
+  }, { merge: true });
+
+  document.getElementById("configuration").style.display = "none";
+  document.getElementById("message").textContent =
+    "L’écran est maintenant visible dans GestUrg2.";
+  etat.textContent = "Connexion à GestUrg2…";
+
+  if (unsubscribeDemande) unsubscribeDemande();
+  unsubscribeDemande = onSnapshot(doc(db, "appareils-signature", appareilId), async snap => {
+    if (!snap.exists()) return;
+    const data = snap.data();
+    if (data.demandeSignatureId) await traiterDemande(data.demandeSignatureId);
+    else if (!traitementEnCours) etat.textContent = "● En ligne — en attente d’une demande";
+  }, err => {
+    console.error(err);
+    etat.textContent = "Connexion interrompue : " + err.message;
+  });
+
+  if (heartbeat) clearInterval(heartbeat);
+  heartbeat = setInterval(() => signalerPresence().catch(console.error), 20000);
+  afficherAccueil();
+}
+
+document.getElementById("btnModifier").addEventListener("click", () => {
+  nomInput.value = nomAppareil;
+  document.getElementById("configuration").style.display = "block";
+  document.getElementById("message").textContent = "Modifie le nom de cet écran puis enregistre.";
+  etat.textContent = "Le nouvel intitulé sera mémorisé sur cet iPad.";
+});
+
+document.getElementById("btnEnregistrer").addEventListener("click", () => {
+  connecter(nomInput.value).catch(e => {
+    console.error(e);
+    etat.textContent = "Impossible de connecter cet écran : " + e.message;
+  });
+});
+
+afficherNom();
+if (appareilId && nomAppareil) {
+  document.getElementById("configuration").style.display = "none";
+  connecter(nomAppareil).catch(e => {
+    console.error(e);
+    document.getElementById("configuration").style.display = "block";
+    etat.textContent = "Reconnexion impossible. Vérifiez Internet puis réessayez.";
+  });
+}
+
+window.addEventListener("pagehide", () => {
+  if (heartbeat) clearInterval(heartbeat);
+  if (appareilId) {
+    // Meilleur effort : le dernier signal expirera automatiquement après environ une minute.
+    updateDoc(doc(db, "appareils-signature", appareilId), {
+      enLigne: false,
+      dernierSignal: serverTimestamp()
+    }).catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
