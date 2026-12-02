@@ -958,7 +958,9 @@ input[type=checkbox]{accent-color:var(--primary);width:18px;height:18px;flex:non
         const motif = hosp.motif ?? "—";
         const circuit = hosp.circuit ?? "—";
         const position = data.position || "";
-        const pdc = data.pdcStatut || "";
+        // Le statut PEC est stocké sur l’hospitalisation, comme dans le widget de shell.
+        // Repli sur le champ patient pour les anciens dossiers non migrés.
+        const pdc = hosp.pdcStatut ?? data.pdcStatut ?? "";
 
         const gravLower = gravite.toLowerCase();
         const circuitLower = circuit.toLowerCase();
