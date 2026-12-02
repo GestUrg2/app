@@ -1335,7 +1335,10 @@ window.ouvrirModale = (id, nom, email, specialite, lieu, type) => {
   document.getElementById("editEmail").value = email;
   document.getElementById("editSpecialite").value = specialite;
   document.getElementById("editLieu").value = lieu;
-  document.getElementById("editType").value = type;
+  const selType = document.getElementById("editType");
+  // Type d'un compte existant absent de la liste actuelle : on le garde sélectionnable pour ne pas le perdre à l'enregistrement
+  if (type && ![...selType.options].some(o => o.value === type)) selType.add(new Option(TYPES_LABEL[type] || type, type));
+  selType.value = type;
   chargerSignatureModale(id);
 };
 
@@ -1787,6 +1790,38 @@ const DROITS = GROUPES_DROITS.flatMap(g => g.droits.map(d => ({ ...d, g: g.id })
 const CLES_DROITS = DROITS.map(d => d.k);
 const LIBELLE_DROIT = Object.fromEntries(DROITS.map(d => [d.k, d.l]));
 const TYPES_LABEL = { doc: "Médecin", infirmier: "Infirmier", AS: "Aide-soignant", Ambulancier: "Ambulancier", Int: "Interne", Ext: "Externe" };
+
+// ---------- Types de personnel : liste éditée dans Paramètres (referentiels/personnel) ----------
+// Valeurs par défaut conservées si la liste est vide ou illisible.
+const TYPES_DEFAUT = { ...TYPES_LABEL };
+const normType = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-\s]+/g, " ").trim().replace(/s$/, "");
+// Les comptes existants stockent un code (doc, AS, Int…) : un libellé connu retrouve son code, un libellé nouveau devient son propre code.
+const CODE_PAR_LIBELLE = Object.fromEntries(Object.entries(TYPES_DEFAUT).map(([code, lib]) => [normType(lib), code]));
+CODE_PAR_LIBELLE[normType("Aide Soignant")] = "AS";
+
+function remplirSelectsTypes() {
+  const opts = `<option value="">-- Type --</option>` + Object.entries(TYPES_LABEL)
+    .map(([code, lib]) => `<option value="${escHtml(code)}">${escHtml(lib)}</option>`).join("");
+  ["newType", "editType"].forEach(id => { const el = $id(id); if (el) { const v = el.value; el.innerHTML = opts; el.value = v; } });
+}
+
+async function chargerTypesPersonnel() {
+  try {
+    const snap = await getDoc(doc(db, "referentiels", "personnel"));
+    const liste = snap.exists() && Array.isArray(snap.data().liste)
+      ? snap.data().liste.map(x => String(x ?? "").trim()).filter(Boolean) : [];
+    if (!liste.length) return;
+    const map = {};
+    liste.forEach(lib => {
+      if (lib in TYPES_DEFAUT) { map[lib] = TYPES_DEFAUT[lib]; return; }          // la liste contient directement un code
+      map[CODE_PAR_LIBELLE[normType(lib)] || lib] = lib;
+    });
+    [TYPES_LABEL, TYPES].forEach(o => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, map); });
+    remplirSelectsTypes();
+  } catch (err) {
+    console.warn("Types de personnel : liste par défaut conservée", err);
+  }
+}
 // Le droit « admin » n'est jamais copié automatiquement à la création d'un compte
 const DROIT_NON_COPIE = "admin";
 
@@ -1825,6 +1860,7 @@ const initiales = (u) => {
 async function chargerUtilisateurs() {
   afficherLoader();
   try {
+    await chargerTypesPersonnel();
     const snapshot = await getDocs(collection(db, "medecins"));
     utilisateurs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
     trierUtilisateurs();
