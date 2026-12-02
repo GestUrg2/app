@@ -245,6 +245,17 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45);cursor:
 #suggestionsadd div:last-child{border-bottom:0}
 #suggestionsadd div:hover{background:var(--primary-soft)}
 
+/* Suggestions moyen d'entrée */
+#suggestionsMoyen{
+  display:none;position:absolute;top:100%;left:0;right:0;margin-top:6px;
+  max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 12px 32px rgba(17,35,54,.14);z-index:50;
+}
+#suggestionsMoyen.active{display:block}
+#suggestionsMoyen div{padding:12px 16px;font-size:15px;cursor:pointer;border-bottom:1px solid var(--line-soft)}
+#suggestionsMoyen div:last-child{border-bottom:0}
+#suggestionsMoyen div:hover{background:var(--primary-soft)}
+
 /* Emails */
 .admin-email-list{margin:0 0 10px;max-height:220px;overflow-y:auto;overflow-x:hidden}
 .admin-email-item{
@@ -543,8 +554,11 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45);cursor:
       <option value="Administratif">Administratif</option>
     </select>
 
-    <label>Moyen d’entrée</label>
-    <input id="moyen">
+    <label for="moyen">Moyen d’entrée</label>
+    <div class="ac-wrap">
+      <input id="moyen" type="text" autocomplete="off">
+      <div id="suggestionsMoyen"></div>
+    </div>
 
     <label for="circuit"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg> Circuit particulier</label>
     <select id="circuit">
@@ -1230,6 +1244,45 @@ validateIdentity.onclick = () => {
   openTab(3);
 };
 
+
+// --- Suggestions « Moyen d'entrée » (liste referentiels/moyens, comme dans la fiche) ---
+const inputMoyen = document.getElementById("moyen");
+const boxMoyen = document.getElementById("suggestionsMoyen");
+let moyensListe = [];
+let moyensCharges = false;
+
+async function chargerMoyens() {
+  if (moyensCharges) return;
+  try {
+    const snap = await getDoc(doc(db, "referentiels", "moyens"));
+    moyensListe = snap.exists() && Array.isArray(snap.data().liste) ? snap.data().liste : [];
+    moyensCharges = true;
+  } catch (err) {
+    console.error("Erreur chargement moyens :", err);
+  }
+}
+
+async function afficherSuggestionsMoyen() {
+  await chargerMoyens();
+  const v = inputMoyen.value.toLowerCase().trim();
+  boxMoyen.innerHTML = "";
+  const filtres = moyensListe.filter(m => !v || String(m).toLowerCase().includes(v));
+  if (!filtres.length) { boxMoyen.classList.remove("active"); return; }
+  filtres.forEach(m => {
+    const div = document.createElement("div");
+    div.textContent = m;
+    div.addEventListener("mousedown", () => {
+      inputMoyen.value = m;
+      boxMoyen.classList.remove("active");
+    });
+    boxMoyen.appendChild(div);
+  });
+  boxMoyen.classList.add("active");
+}
+
+inputMoyen.addEventListener("focus", afficherSuggestionsMoyen);
+inputMoyen.addEventListener("input", afficherSuggestionsMoyen);
+inputMoyen.addEventListener("blur", () => setTimeout(() => boxMoyen.classList.remove("active"), 150));
 
 const inputadd = document.getElementById("adresse");
 const suggestions = document.getElementById("suggestionsadd");
