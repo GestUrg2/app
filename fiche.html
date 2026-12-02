@@ -2716,7 +2716,7 @@ function smartCalculer(hosp, p) {
   }
   if (!txt(hosp.circuit)) {
     let c = null, raison = "";
-    if (age !== null && age < 18) { c = "Pédiatrie"; raison = `patient de ${age} ans`; }
+    if (age !== null && age < 15) { c = "Pédiatrie"; raison = `patient de ${age} ans`; }
     else { const r = motif ? CIRCUITS_SUGGERES.find(x => x.re.test(motif)) : null; if (r) { c = r.v; raison = "d'après le motif"; } }
     if (c) {
       add({ id: "circuit-sug", sig: c, tone: "primary", kind: "Circuit", icone: "i-compass",
