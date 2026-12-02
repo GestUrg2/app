@@ -62,6 +62,7 @@
   [data-status="en-retard"]{--st:var(--late);--st-soft:var(--late-soft)}
   [data-status="realise"]{--st:var(--ok);--st-soft:var(--ok-soft)}
   [data-status="prevu"]{--st:var(--plan);--st-soft:var(--plan-soft)}
+  [data-status="annule"]{--st:var(--muted);--st-soft:var(--line-soft)}
 
   /* =====================================================================
      STRUCTURE
@@ -101,8 +102,40 @@
   .hint{margin-top:6px;font-size:14px;color:var(--muted)}
   .list{flex:1;min-height:0;overflow:auto;padding:14px 14px 18px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
-  /* Onglets (petits écrans uniquement) */
-  .tabs{display:none}
+  /* Onglets : Actes / Brancardage (toujours) + Historique (petits écrans) */
+  .tabs{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px;
+    width:clamp(320px,36vw,440px);padding:4px;
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  }
+  .tab{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    min-height:46px;padding:0 12px;
+    font:600 16px/1 var(--font);color:var(--muted);
+    background:transparent;border:0;border-radius:10px;
+    cursor:pointer;touch-action:manipulation;
+  }
+  .tab[aria-selected="true"]{background:var(--primary);color:#fff}
+  #tab-history{display:none}
+  @media (min-width:900px){
+    #panel-catalog:not(.is-active),#panel-brancardage:not(.is-active){display:none}
+  }
+
+  /* Brancardage */
+  .seg3{grid-template-columns:repeat(3,1fr)}
+  .seg span{gap:6px}
+  .seg span .i{width:18px;height:18px}
+  .check{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;background:var(--field);border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}
+  .check input{width:22px;height:22px;accent-color:var(--primary);margin:0}
+  .check-hint{margin:6px 2px 0;font-size:13px;color:var(--muted)}
+  .br-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff;margin-bottom:16px;box-shadow:var(--shadow)}
+  .br-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .br-badge{display:inline-flex;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--primary-d);background:var(--primary-soft)}
+  .br-steps{display:flex;gap:6px;margin:12px 0 8px}
+  .br-steps i{flex:1;height:6px;border-radius:99px;background:var(--line-soft)}
+  .br-steps i.on{background:var(--primary)}
+  .br-ap{padding:10px 14px;border-radius:12px;background:var(--field);border:1px solid var(--line);font-size:14px;margin:0 0 14px}
+  .btn-block{width:100%}
 
   /* =====================================================================
      RECHERCHE + CATALOGUE
@@ -351,11 +384,8 @@
 
   /* iPad portrait & plus petit : un seul panneau à la fois, via onglets */
   @media (max-width:899px){
-    .tabs{
-      display:grid;grid-template-columns:1fr 1fr;gap:4px;
-      padding:4px;
-      background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
-    }
+    .tabs{grid-template-columns:repeat(3,1fr);width:auto}
+    #tab-history{display:flex}
     .tab{
       display:flex;align-items:center;justify-content:center;gap:10px;
       min-height:48px;padding:0 12px;
@@ -410,6 +440,11 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
   <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+  <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 8v7M9 21l3-6 3 6M8 11h8"/></symbol>
+  <symbol id="i-chair" viewBox="0 0 24 24"><path d="M7 3v8h8l2 5M7 11v10M17 16v5M10 16h7"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></symbol>
 </svg>
 
@@ -419,6 +454,9 @@
   <nav class="tabs" role="tablist" aria-label="Navigation">
     <button class="tab" role="tab" id="tab-catalog" data-tab="catalog" aria-selected="true" type="button">
       <svg class="i"><use href="#i-pill"/></svg> Actes
+    </button>
+    <button class="tab" role="tab" id="tab-brancardage" data-tab="brancardage" aria-selected="false" type="button">
+      <svg class="i"><use href="#i-transfer"/></svg> Brancardage
     </button>
     <button class="tab" role="tab" id="tab-history" data-tab="history" aria-selected="false" type="button">
       <svg class="i"><use href="#i-list"/></svg> Historique
@@ -439,6 +477,44 @@
         <div class="count" id="med-count">Double-clic (ou bouton +) pour créer une demande.</div>
       </header>
       <div id="actes-list" class="list"><!-- remplie via JS --></div>
+    </section>
+
+    <!-- Brancardage -->
+    <section class="panel" id="panel-brancardage" aria-labelledby="tab-brancardage">
+      <header class="panel-head">
+        <h2 class="panel-title"><svg class="i"><use href="#i-transfer"/></svg> Brancardage</h2>
+        <p class="hint">Le brancardier de service le plus proche est affecté automatiquement. Chaque brancardage est tracé comme un acte de l’hospitalisation.</p>
+      </header>
+      <div class="list">
+        <div id="brEnCours"></div>
+        <div class="field">
+          <span class="lbl">Position du patient</span>
+          <div class="seg seg3" id="brPos">
+            <label><input type="radio" name="brPos" value="debout" /><span><svg class="i"><use href="#i-person"/></svg>Debout</span></label>
+            <label><input type="radio" name="brPos" value="chaise" /><span><svg class="i"><use href="#i-chair"/></svg>Chaise</span></label>
+            <label><input type="radio" name="brPos" value="allonge" /><span><svg class="i"><use href="#i-bed"/></svg>Allongé</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="brDepart">Point de départ</label>
+          <input type="text" id="brDepart" list="brLieux" placeholder="Ex. Urgences" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="brArrivee">Point d’arrivée</label>
+          <input type="text" id="brArrivee" list="brLieux" placeholder="Ex. Scanner" autocomplete="off" />
+          <datalist id="brLieux"></datalist>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="brBat" /> Changement de bâtiment</label>
+          <div class="check-hint" id="brBatHint"></div>
+        </div>
+        <div class="field">
+          <label for="brNote">Précisions (facultatif)</label>
+          <textarea id="brNote" rows="2" placeholder="Oxygène, perfusion, isolement…"></textarea>
+        </div>
+        <div class="br-ap" id="brApercu"></div>
+        <button type="button" id="brEnvoyer" class="btn btn-primary btn-block"><svg class="i"><use href="#i-transfer"/></svg> Demander le brancardage</button>
+      </div>
     </section>
 
     <!-- Historique -->
@@ -568,8 +644,15 @@
     query,
     where,
     arrayUnion,
-    Timestamp
+    Timestamp,
+    onSnapshot,
+    runTransaction,
+    serverTimestamp,
+    writeBatch,
+    deleteField
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  import { creerMoteur, ETAPES, calculerDelai, batimentChange, ms } from "./brancardage.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBKp5-7NNy0Gyl0tNbDgD-BxucYdg8ArWo",
@@ -641,7 +724,8 @@
     "a-faire": "À faire",
     "en-retard": "En retard",
     "realise": "Réalisé",
-    "prevu": "Prévu"
+    "prevu": "Prévu",
+    "annule": "Annulé"
   };
   const statusLabel = (s) => STATUS_LABEL[s] || s || "—";
 
@@ -679,7 +763,7 @@
   // Statut affiché : "realise" si pris, sinon calculé d'après l'heure prévue
   function computeStatus(d) {
     let status = d.status;
-    if (status !== "realise") {
+    if (status !== "realise" && status !== "annule") {
       const now = new Date();
       const due = parseDate(d.dueAt);
       if (due) {
@@ -805,16 +889,31 @@
   /* =====================================================================
      NAVIGATION PAR ONGLETS (petits écrans)
      ===================================================================== */
-  function showTab(name) {
+  const PANELS = ["catalog", "brancardage", "history"];
+  const desktop = window.matchMedia("(min-width:900px)");
+  let currentTab = "catalog";
+  let leftTab = "catalog"; // sur grand écran : Actes ou Brancardage à gauche, Historique toujours à droite
+
+  function applyTabs() {
+    const active = desktop.matches ? leftTab : currentTab;
     document.querySelectorAll(".tab").forEach((t) => {
-      t.setAttribute("aria-selected", String(t.dataset.tab === name));
+      t.setAttribute("aria-selected", String(t.dataset.tab === active));
     });
-    document.getElementById("panel-catalog").classList.toggle("is-active", name === "catalog");
-    document.getElementById("panel-history").classList.toggle("is-active", name === "history");
+    PANELS.forEach((n) => {
+      document.getElementById("panel-" + n).classList.toggle("is-active", n === active || (desktop.matches && n === "history"));
+    });
+  }
+  function showTab(name) {
+    currentTab = name;
+    if (name !== "history") leftTab = name;
+    applyTabs();
+    if (name === "brancardage" && window.syncBrPos) setTimeout(window.syncBrPos, 50);
   }
   document.querySelectorAll(".tab").forEach((t) => {
     t.addEventListener("click", () => showTab(t.dataset.tab));
   });
+  if (desktop.addEventListener) desktop.addEventListener("change", applyTabs);
+  applyTabs();
 
   /* =====================================================================
      CATALOGUE DES ACTES
@@ -1023,8 +1122,11 @@
     ["en-retard", "En retard"],
     ["a-faire", "À faire"],
     ["prevu", "Prévu"],
-    ["realise", "Réalisé"]
+    ["realise", "Réalisé"],
+    ["annule", "Annulé"],
+    ["brancardage", "Brancardages"]
   ];
+  const isSt = (k) => k !== "all" && k !== "brancardage";
 
   function setHistoryMessage(html) {
     document.getElementById("history").innerHTML = html;
@@ -1038,11 +1140,14 @@
 
     // Compteurs
     const counts = { all: historyItems.length };
-    historyItems.forEach((d) => { counts[d.status] = (counts[d.status] || 0) + 1; });
+    historyItems.forEach((d) => {
+      counts[d.status] = (counts[d.status] || 0) + 1;
+      if (d.brancardageId) counts.brancardage = (counts.brancardage || 0) + 1;
+    });
 
     filters.innerHTML = FILTERS.map(([key, label]) => `
-      <button type="button" class="chip" data-filter="${key}"${key !== "all" ? ` data-status="${key}"` : ""} aria-pressed="${activeFilter === key}">
-        ${key !== "all" ? '<span class="dot"></span>' : ""}${label}<span class="n">${counts[key] || 0}</span>
+      <button type="button" class="chip" data-filter="${key}"${isSt(key) ? ` data-status="${key}"` : ""} aria-pressed="${activeFilter === key}">
+        ${isSt(key) ? '<span class="dot"></span>' : ""}${label}<span class="n">${counts[key] || 0}</span>
       </button>`).join("");
 
     // Pastille "en retard" sur l'onglet
@@ -1051,7 +1156,9 @@
     tabLate.textContent = late;
     tabLate.hidden = late === 0;
 
-    const shown = activeFilter === "all" ? historyItems : historyItems.filter((d) => d.status === activeFilter);
+    const shown = activeFilter === "all" ? historyItems
+      : activeFilter === "brancardage" ? historyItems.filter((d) => d.brancardageId)
+      : historyItems.filter((d) => d.status === activeFilter);
     container.innerHTML = "";
 
     if (shown.length === 0) {
@@ -1068,7 +1175,9 @@
       // Ligne d'information (heure prévue / réalisation / retard)
       const due = parseDate(d.dueAt);
       let meta;
-      if (status === "realise") {
+      if (status === "annule") {
+        meta = `<span class="rx-when">${icon("ban")}<span>Annulé</span></span>`;
+      } else if (status === "realise") {
         const taken = parseDate(d.realiseAt);
         meta = `<span class="rx-when">${icon("check")}<span>Réalisé ${validDate(taken) ? fmtShort(taken) : ""}</span></span>`;
       } else {
@@ -1078,15 +1187,21 @@
         }
       }
 
+      // Brancardage : étape en cours (suivi en direct)
+      const course = d.brancardageId ? courses.find((c) => c.id === d.brancardageId) : null;
+      if (course && ACT.includes(course.statut)) {
+        meta += `<span class="rx-when">${icon("transfer")}<span>${esc(ETAPES[course.statut])}${course.nomAmbulancier ? " · " + esc(course.nomAmbulancier) : ""}</span></span>`;
+      }
+
       item.innerHTML = `
         <div class="rx-main">
-          <div class="rx-name">${esc(d.product)}</div>
+          <div class="rx-name">${d.brancardageId ? `<span style="color:var(--primary);vertical-align:-4px">${icon("transfer")}</span> ` : ""}${esc(d.product)}</div>
           <div class="rx-meta">${meta}</div>
         </div>
         <span class="badge" data-status="${status}">${esc(statusLabel(status))}</span>
         <div class="rx-actions">
           <button class="btn btn-icon" type="button" data-act="details" aria-label="Voir les détails">${icon("eye")}</button>
-          ${status !== "realise" ? `<button class="btn btn-primary" type="button" data-act="take">Réaliser</button>` : ""}
+          ${status !== "realise" && status !== "annule" && !d.brancardageId ? `<button class="btn btn-primary" type="button" data-act="take">Réaliser</button>` : ""}
         </div>`;
 
       item.querySelector('[data-act="details"]').addEventListener("click", () => showDetails(d.originalIndex));
@@ -1103,6 +1218,32 @@
     activeFilter = chip.dataset.filter;
     renderHistory();
   });
+
+  function buildHistory(actes) {
+    if (!actes.length) {
+      historyItems = [];
+      setHistoryMessage("<div class='empty'>Aucune demande</div>");
+      return;
+    }
+    // Tri par createdAt décroissant (en gardant l'index d'origine)
+    historyItems = actes
+      .map((m, originalIndex) => ({ ...m, originalIndex }))
+      .sort((a, b) => parseDate(b.createdAt) - parseDate(a.createdAt));
+    historyItems.forEach((d) => { d.status = computeStatus(d); });
+    renderHistory();
+  }
+
+  // Écoute en direct de l'hospitalisation : un brancardage qui avance (même depuis le mobile du brancardier) met l'acte à jour ici
+  let watchedHospi = null;
+  let unwatchHospi = null;
+  function watchHospi(hid) {
+    if (watchedHospi === hid) return;
+    if (unwatchHospi) unwatchHospi();
+    watchedHospi = hid;
+    unwatchHospi = onSnapshot(doc(db, "hospitalisations", hid), (snap) => {
+      if (snap.exists()) buildHistory(snap.data().actes || []);
+    }, (e) => console.warn("écoute hospitalisation", e));
+  }
 
   async function loadHistory() {
     const container = document.getElementById("history");
@@ -1144,25 +1285,8 @@
       const hosp = hospiSnap.data();
       const actes = hosp.actes || [];
 
-      if (actes.length === 0) {
-        console.log("ℹ️ Aucun acte enregistré");
-        historyItems = [];
-        setHistoryMessage("<div class='empty'>Aucune demande</div>");
-        masquerLoader();
-        return;
-      }
-
-      console.log("💊 Actes trouvés:", actes);
-
-      // 🔹 Trier par createdAt décroissant (en gardant l'index d'origine)
-      historyItems = actes
-        .map((m, originalIndex) => ({ ...m, originalIndex }))
-        .sort((a, b) => parseDate(b.createdAt) - parseDate(a.createdAt));
-
-      // 🔹 Calcul du statut
-      historyItems.forEach((d) => { d.status = computeStatus(d); });
-
-      renderHistory();
+      watchHospi(hospiId);
+      buildHistory(actes);
       masquerLoader();
     } catch (err) {
       console.error("❌ ERREUR loadHistory():", err);
@@ -1201,6 +1325,7 @@
       if (!d) return;
 
       const status = computeStatus(d);
+      const isBr = !!d.brancardageId;
 
       const html = `
         <div class="detail-head">
@@ -1210,26 +1335,35 @@
 
         <dl class="facts">
           <div class="fact"><dt>Créé le</dt><dd>${fmtLong(d.createdAt)}</dd></div>
-          <div class="fact"><dt>Pour le</dt><dd>${fmtLong(d.dueAt)}</dd></div>
-          <div class="fact"><dt>Réalisé le</dt><dd>${fmtLong(d.realiseAt)}</dd></div>
+          <div class="fact"><dt>${isBr ? "Arrivée estimée" : "Pour le"}</dt><dd>${fmtLong(d.dueAt)}</dd></div>
+          <div class="fact"><dt>${isBr ? "Terminé le" : "Réalisé le"}</dt><dd>${fmtLong(d.realiseAt)}</dd></div>
         </dl>
 
         <div class="note">
-          <div class="note-label">Commentaire demande</div>
+          <div class="note-label">${isBr ? "Mission" : "Commentaire demande"}</div>
           <div class="note-text">${esc(d.comment) || "—"}</div>
         </div>
         <div class="note">
-          <div class="note-label">Commentaire réalisation</div>
+          <div class="note-label">${isBr ? "Bloc horaire" : "Commentaire réalisation"}</div>
           <div class="note-text">${esc(d.realiseComment) || "—"}</div>
         </div>
       `;
 
       document.getElementById("detail-content").innerHTML = html;
       document.getElementById("modal-details").style.display = "flex";
-      document.getElementById("btnDeleteDetail").style.display = "none";
-      if (d.status !== "realise")
-        document.getElementById("btnDeleteDetail").style.display = "inline-flex";
-      document.getElementById("btnDeleteDetail").onclick = deleteFromModal;
+      const btnDel = document.getElementById("btnDeleteDetail");
+      btnDel.style.display = "none";
+      if (isBr) {
+        // Un brancardage ne se supprime pas : on l'annule (l'acte passe à « Annulé » et reste tracé)
+        const course = courses.find((c) => c.id === d.brancardageId);
+        btnDel.innerHTML = `${icon("ban")} Annuler le brancardage`;
+        btnDel.onclick = () => annulerBrancardage(course);
+        if (course && ACT.includes(course.statut)) btnDel.style.display = "inline-flex";
+      } else {
+        btnDel.innerHTML = `${icon("trash")} Supprimer`;
+        btnDel.onclick = deleteFromModal;
+        if (d.status !== "realise") btnDel.style.display = "inline-flex";
+      }
 
     } catch (err) {
       console.error("Erreur showDetails():", err);
@@ -1378,6 +1512,175 @@
       alert("Erreur: " + err.message);
     }
   };
+
+  /* =====================================================================
+     BRANCARDAGE : onglet + acte lié dans l'hospitalisation
+     Le moteur (brancardage.js) crée l'acte à la demande puis le met à jour
+     (statut, échéance, mission, bloc horaire) à chaque changement d'état,
+     d'où qu'il vienne (ici, fiche, mobile du brancardier, affectation auto).
+     ===================================================================== */
+  const $ = (id) => document.getElementById(id);
+  const ACT = ["en_attente", "affecte", "depart", "transfert"];
+  const POS_OK = ["debout", "chaise", "allonge"];
+  const hmFmt = (t) => { const n = ms(t); return n ? new Date(n).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""; };
+  const bulle = (m, t) => afficherBulle(m, t);
+
+  let courses = [];
+  let cfg = null;
+  let dispo = { libres: [], attente: 0 };
+  let patient = {};
+  let posTouchee = false;
+  let batTouche = false;
+  let renduKey = null;
+
+  const M = creerMoteur(
+    db,
+    { collection, doc, addDoc, getDoc, getDocs, setDoc, onSnapshot, query, where, runTransaction, serverTimestamp, writeBatch, deleteField },
+    {
+      notifier: (u, t, c) => {
+        let f = window.demanderNotification;
+        if (typeof f !== "function") { try { f = window.parent.demanderNotification; } catch (e) { f = null; } }
+        if (typeof f === "function") f(u, t, c);
+      }
+    }
+  );
+
+  const brPos = () => document.querySelector('input[name="brPos"]:checked')?.value || "";
+
+  // Position actuelle du patient (panneau Admission de la fiche si accessible), pré-remplie mais modifiable
+  function positionActuelle() {
+    let v = patient.positionPatient || patient.position;
+    try {
+      v = window.parent.document.querySelector('input[name="positionPatient"]:checked')?.value || v;
+    } catch (e) { /* page ouverte hors fiche */ }
+    return POS_OK.includes(v) ? v : "";
+  }
+  window.syncBrPos = function () {
+    const v = positionActuelle();
+    if (v && !posTouchee) {
+      const r = document.querySelector(`input[name="brPos"][value="${v}"]`);
+      if (r) r.checked = true;
+    }
+    apercu();
+  };
+
+  function majBat() {
+    const a = cfg ? batimentChange(cfg, $("brDepart").value, $("brArrivee").value) : null;
+    $("brBatHint").textContent = a === null ? "Lieux non reconnus : à indiquer manuellement" : "Déduit des lieux choisis";
+    if (a !== null && !batTouche) $("brBat").checked = a;
+    apercu();
+  }
+
+  function apercu() {
+    if (!cfg) return;
+    const d = calculerDelai(cfg, { depart: $("brDepart").value, arrivee: $("brArrivee").value, position: brPos(), changeBat: $("brBat").checked });
+    const n = dispo.libres.length;
+    $("brApercu").innerHTML = `Trajet estimé <b>≈ ${d.trajet} min</b> · ` + (n
+      ? `<b>${n}</b> brancardier${n > 1 ? "s" : ""} disponible${n > 1 ? "s" : ""}`
+      : `<span style="color:var(--late)">aucun brancardier libre : la demande attendra le prochain disponible${dispo.attente ? ` (${dispo.attente} en attente)` : ""}</span>`);
+  }
+
+  async function annulerBrancardage(c) {
+    if (!c) return;
+    if (!confirm("Annuler ce brancardage ?")) return;
+    try {
+      await M.annuler(c);
+      ajouterEntreeHistorique(`Brancardage annulé : ${c.depart} → ${c.arrivee}`, { hospitalisationId: c.hospitalisationId || undefined });
+      bulle("Brancardage annulé", "succes");
+      closeDetails();
+    } catch (e) { console.error(e); bulle("Échec de l’annulation", "erreur"); }
+  }
+
+  function rendreBr() {
+    const cur = courses.find((c) => ACT.includes(c.statut));
+    const ordre = ["en_attente", "affecte", "depart", "transfert", "termine"];
+    $("brEnvoyer").disabled = !!cur;
+    // On ne reconstruit la carte que si quelque chose a changé (sinon on écraserait la saisie en cours)
+    const key = cur ? [cur.id, cur.statut, cur.nomAmbulancier || "", cur.commentaire || "", ms(cur.etaArrivee)].join("|") : "";
+    if (key === renduKey) return;
+    renduKey = key;
+    if (!cur) { $("brEnCours").innerHTML = ""; return; }
+
+    $("brEnCours").innerHTML = `
+      <div class="br-card">
+        <div class="br-row">
+          <span class="br-badge">${esc(ETAPES[cur.statut])}</span>
+          <b>${esc(cur.depart)} → ${esc(cur.arrivee)}</b>
+          <button type="button" class="btn btn-danger" id="brAnnuler" style="margin-left:auto">${icon("x")} Annuler</button>
+        </div>
+        <div class="br-steps">${ordre.map((_, k) => `<i class="${k <= ordre.indexOf(cur.statut) ? "on" : ""}"></i>`).join("")}</div>
+        <div class="hint" style="margin-top:0">${cur.nomAmbulancier
+          ? `${esc(cur.nomAmbulancier)} · arrivée estimée ${hmFmt(cur.etaArrivee)} (≈ ${cur.delaiMin} min)`
+          : "Aucun brancardier libre : la demande sera affectée dès qu’un brancardier se libère."}</div>
+        <div class="field" style="margin-top:14px">
+          <label for="brNoteEdit">Précisions</label>
+          <textarea id="brNoteEdit" rows="2">${esc(cur.commentaire || "")}</textarea>
+        </div>
+        <button type="button" class="btn" id="brNoteSave">${icon("check")} Mettre à jour les précisions</button>
+      </div>`;
+
+    $("brAnnuler").onclick = () => annulerBrancardage(cur);
+    $("brNoteSave").onclick = async () => {
+      const v = $("brNoteEdit").value.trim();
+      if (v === (cur.commentaire || "")) return;
+      try {
+        await M.modifier(cur.id, { commentaire: v });
+        ajouterEntreeHistorique(`Brancardage modifié : ${cur.depart} → ${cur.arrivee}`, { hospitalisationId: cur.hospitalisationId || undefined });
+        bulle("Précisions mises à jour", "succes");
+      } catch (e) { console.error(e); bulle("Échec de la mise à jour", "erreur"); }
+    };
+  }
+
+  if (patientId) {
+    getDoc(doc(db, "patients", patientId)).then((s) => { if (s.exists()) { patient = s.data(); window.syncBrPos(); } }).catch(() => {});
+    M.config().then((c) => {
+      cfg = c;
+      $("brLieux").innerHTML = c.lieux.map((l) => `<option value="${esc(l.nom)}">${esc(l.b)}</option>`).join("");
+      majBat();
+    });
+    M.ecouterDispo((d) => { dispo = d; apercu(); });
+
+    document.querySelectorAll('input[name="brPos"]').forEach((r) => r.addEventListener("change", () => { posTouchee = true; apercu(); }));
+    $("brDepart").addEventListener("input", majBat);
+    $("brArrivee").addEventListener("input", majBat);
+    $("brBat").addEventListener("change", () => { batTouche = true; apercu(); });
+    setTimeout(window.syncBrPos, 2500);
+
+    $("brEnvoyer").onclick = async () => {
+      const dep = $("brDepart").value.trim();
+      const arr = $("brArrivee").value.trim();
+      const p = brPos();
+      const hid = patient.hospitalisationActiveId;
+      if (courses.some((c) => ACT.includes(c.statut))) return bulle("Un brancardage est déjà en cours pour ce patient", "avertissement");
+      if (!hid) return bulle("Aucune hospitalisation active : impossible de tracer l’acte", "avertissement");
+      if (!p) return bulle("Indiquez la position du patient", "avertissement");
+      if (!dep || !arr) return bulle("Indiquez le point de départ et d’arrivée", "avertissement");
+      if (dep.toLowerCase() === arr.toLowerCase()) return bulle("Départ et arrivée identiques", "avertissement");
+      const b = $("brEnvoyer");
+      b.disabled = true;
+      try {
+        await M.creer({
+          patientId,
+          hospitalisationId: hid,
+          patientNom: [patient.prenom, patient.nom].filter(Boolean).join(" ") || "Patient",
+          position: p, depart: dep, arrivee: arr, changeBat: $("brBat").checked, commentaire: $("brNote").value.trim(),
+          demandeurUid: (auth.currentUser && auth.currentUser.uid) || null, demandeurNom: window.medecinNom || ""
+        });
+        ajouterEntreeHistorique(`Brancardage demandé : ${dep} → ${arr}`, { hospitalisationId: hid });
+        bulle("Brancardage demandé", "succes");
+        $("brNote").value = "";
+        posTouchee = false; batTouche = false;
+        window.syncBrPos();
+      } catch (e) { console.error(e); bulle("Échec de la demande de brancardage", "erreur"); }
+      b.disabled = !!courses.some((c) => ACT.includes(c.statut));
+    };
+
+    onSnapshot(query(collection(db, "brancardages"), where("patientId", "==", patientId)), (s) => {
+      courses = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.heures?.demande) - ms(a.heures?.demande));
+      rendreBr();
+      if (historyItems.length) renderHistory();
+    }, (e) => console.warn("brancardage", e));
+  }
 
   /* =====================================================================
      NOTIFICATIONS (relayées vers la page parente)
