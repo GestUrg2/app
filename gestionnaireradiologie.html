@@ -240,6 +240,43 @@ tbody tr.empty-row td{padding:32px 14px;text-align:center;color:var(--muted);bor
 #closeEditModal{position:absolute;top:14px;right:14px}
 #compteRenduInput{height:260px;min-height:120px}
 
+
+/* Filtres par service / type d'examen */
+.filters{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;padding:14px 16px;background:var(--field);border:1px solid var(--line);border-radius:14px}
+.filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.filter-label{flex:0 0 64px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.filter-chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0;flex:1}
+.fchip{
+  appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;margin:0;
+  font:600 14px/1 var(--font);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;
+  cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s;
+}
+.fchip .n{font-size:12px;font-variant-numeric:tabular-nums;opacity:.7}
+.fchip[aria-pressed="true"]{color:#fff;background:var(--c,var(--primary));border-color:var(--c,var(--primary))}
+.fchip[aria-pressed="true"] .n{opacity:.85}
+@media (hover:hover){.fchip[aria-pressed="false"]:hover{background:var(--primary-soft);border-color:#b5d6ea}}
+.fchip:focus-visible{outline:3px solid rgba(11,111,164,.4);outline-offset:2px}
+.check{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:500;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;accent-color:var(--primary)}
+
+/* Examens : couleur du service + prise en charge */
+.chip.svc{
+  color:var(--c);
+  background:color-mix(in srgb,var(--c) 9%,#fff);
+  border-color:color-mix(in srgb,var(--c) 35%,#fff);
+}
+.take{display:inline-flex;align-items:center;gap:3px;padding:1px 8px;font-size:12px;font-weight:700;border-radius:999px}
+.take.moi{color:var(--ok);background:var(--ok-soft)}
+.take.autre{color:var(--warn);background:var(--warn-soft)}
+.svc-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:13px;font-weight:700;color:var(--c)}
+.examen-encart.pris-moi{--st:var(--primary);--st-soft:var(--primary-soft)}
+.examen-encart.pris-autre{--st:#586a7e;--st-soft:#eef2f6}
+.encart-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.encart-actions button{margin-top:0 !important}
+.examen-encart button.sec{color:var(--ink);background:#fff;border-color:var(--line)}
+@media (hover:hover){.examen-encart button.sec:hover{background:var(--primary-soft);border-color:#b5d6ea}}
+.examen-encart button:disabled{opacity:.55;cursor:wait}
+
 /* Notifications */
 #bubble-container{position:fixed;top:calc(16px + var(--safe-t));right:16px;display:flex;flex-direction:column;gap:10px;z-index:30000;align-items:flex-end}
 .bubble{max-width:320px;padding:12px 16px;border-radius:12px;color:#fff;font-size:14px;font-weight:600;box-shadow:var(--shadow);animation:fadeout .5s ease-in-out 5s forwards;word-wrap:break-word}
@@ -306,7 +343,7 @@ tbody tr.empty-row td{padding:32px 14px;text-align:center;color:var(--muted);bor
   <div class="left-header">
     <div class="brand" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-cross"/></svg></div>
     <div class="head-text">
-      <span class="head-kicker">Radiologie</span>
+      <span id="headKicker" class="head-kicker">Examens</span>
       <h1 class="head-title">Gestionnaire des examens</h1>
     </div>
   </div>
@@ -316,7 +353,21 @@ tbody tr.empty-row td{padding:32px 14px;text-align:center;color:var(--muted);bor
 <main id="mainContent">
   <div class="panel-body">
     <div class="wrap">
-      <div class="toolbar"><p class="hint">Double-cliquez sur un patient pour ouvrir le détail de ses examens.</p></div>
+      <div class="filters" aria-label="Filtres">
+        <div class="filter-row">
+          <span class="filter-label">Service</span>
+          <div id="serviceFilters" class="filter-chips"></div>
+        </div>
+        <div class="filter-row" id="categorieRow" hidden>
+          <span class="filter-label">Type</span>
+          <div id="categorieFilters" class="filter-chips"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="masquerPris">Masquer les examens pris en charge par un collègue</label>
+      </div>
+      <div class="toolbar">
+        <p class="hint">Double-cliquez sur un patient pour ouvrir le détail de ses examens.</p>
+        <span id="filterCount" class="filter-count" aria-live="polite"></span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -339,12 +390,12 @@ tbody tr.empty-row td{padding:32px 14px;text-align:center;color:var(--muted);bor
 <div id="detailPanel" class="modal-overlay">
   <div id="detailContent" class="modal">
     <div class="modal-bar">
-      <button class="btn-id" type="button" onclick="window.open(
+      <button id="btnScanner" class="btn-id" type="button" onclick="window.open(
   'scanner.html',
   'Gestionnaire Scanner',
   `width=${screen.width},height=${screen.height},left=0,top=0`
 );"><svg class="i" aria-hidden="true"><use href="#i-scan"/></svg>Gestion scanner</button>
-      <button class="btn-id" type="button" onclick="window.open(
+      <button id="btnIrm" class="btn-id" type="button" onclick="window.open(
   'irm.html',
   'Gestionnaire IRM',
   `width=${screen.width},height=${screen.height},left=0,top=0`
@@ -359,7 +410,7 @@ tbody tr.empty-row td{padding:32px 14px;text-align:center;color:var(--muted);bor
 <div id="editModal" class="modal-overlay">
   <div id="editModalContent" class="modal">
     <button id="closeEditModal" class="icon-button" type="button" aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-    <h3 class="modal-title"><svg class="i" aria-hidden="true"><use href="#i-message"/></svg>Compte-rendu</h3>
+    <h3 class="modal-title"><svg class="i" aria-hidden="true"><use href="#i-message"/></svg><span id="crTitre">Compte-rendu</span></h3>
     <textarea id="compteRenduInput" rows="5" placeholder="Saisir le compte-rendu de l'examen…"></textarea>
     <div class="modal-buttons">
       <button id="ajouterHorodatageBtn" class="btn-id" type="button"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Ajouter horodatage</button>
@@ -385,17 +436,16 @@ tbody tr.empty-row td{padding:32px 14px;text-align:center;color:var(--muted);bor
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {
-  getFirestore,
-  collection,
-  getDocs,
-  getDoc,
-  doc,
-  updateDoc,
-  addDoc,
-  query,
-  where
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import {
+    getFirestore,
+    collection,
+    getDocs,
+    getDoc,
+    doc,
+    addDoc,
+    runTransaction
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { SERVICES, serviceDe } from "./routageExamens.js";
 
   // --- 🔥 CONFIGURATION FIREBASE ---
   const firebaseConfig = {
@@ -439,554 +489,785 @@ import {
         if (!pages[currentPage]) {
           const modal = document.getElementById("modal-no-access");
           if (modal) {
-          modal.style.display = "flex";       
-          console.warn("Accès refusé à", currentPage);}
+            modal.style.display = "flex";
+            console.warn("Accès refusé à", currentPage);
+          }
         }
+        // Le nom du médecin est connu : on réaffiche (« Vous » / nom des collègues)
+        rendre();
       } else {
         const modal = document.getElementById("modal-error");
-          if (modal) {
-          modal.style.display = "flex";       
-          }
+        if (modal) modal.style.display = "flex";
       }
     } catch (error) {
       console.error("Erreur auth :", error);
       const modal = document.getElementById("modal-error");
-          if (modal) {
-          modal.style.display = "flex";       
-          }
+      if (modal) modal.style.display = "flex";
     }
   });
-function showSpinner() {
-  document.getElementById("globalSpinner").style.display = "flex";
-  document.body.style.pointerEvents = "none";
-}
 
-function hideSpinner() {
-  document.getElementById("globalSpinner").style.display = "none";
-  document.body.style.pointerEvents = "auto";
-}
+  function showSpinner() {
+    document.getElementById("globalSpinner").style.display = "flex";
+    document.body.style.pointerEvents = "none";
+  }
+  function hideSpinner() {
+    document.getElementById("globalSpinner").style.display = "none";
+    document.body.style.pointerEvents = "auto";
+  }
 
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
 
-  // --- 📋 Chargement patients ---
-  document.addEventListener("DOMContentLoaded", async () => {
-    const tableBody = document.getElementById("patientsBody");
-    const detailPanel = document.getElementById("detailPanel");
-   
-    const closeBtnDetail = document.getElementById("closeBtnDetail");
-    const editModal = document.getElementById("editModal");
-    const closeEditModal = document.getElementById("closeEditModal");
-    const compteRenduInput = document.getElementById("compteRenduInput");
-    const validerBtn = document.getElementById("validerBtn");
-    const ajouterHorodatageBtn = document.getElementById("ajouterHorodatageBtn");
-
-    let currentEdit = null;
-
-    closeBtnDetail.onclick = () => detailPanel.style.display = "none";
-    closeEditModal.onclick = () => { editModal.style.display = "none"; currentEdit = null; };
-    const fermerCompteRenduModalBtn = document.getElementById("fermerCompteRenduModalBtn");
-    if (fermerCompteRenduModalBtn) {
-      fermerCompteRenduModalBtn.onclick = () => {
-        document.getElementById("modal-compte-rendu-pret").style.display = "none";
-      };
+  // ==============================
+  // 🧭 Catégories d'examens (examens.js) — facultatif
+  // ==============================
+  const categorieMap = new Map();
+  const categorieParType = (type) => categorieMap.get(type) || "";
+  async function chargerCategories() {
+    try {
+      const m = await import("./examens.js");
+      (m.examensDisponibles || []).forEach((e) => categorieMap.set(e.type, e.categorie || ""));
+    } catch (err) {
+      console.warn("examens.js indisponible : filtre par catégorie limité", err);
     }
+  }
 
-   window.loadPatients=async function loadPatients() {
-  const snapshot = await getDocs(collection(db, "patients"));
-  const result = [];
+  // ==============================
+  // 🏷️ Libellés adaptés au service
+  // ==============================
+  const LIBELLES = {
+    imagerie:    { titre: "Compte-rendu",                label: "Compte-rendu", action: "Réaliser l'examen", placeholder: "Saisir le compte-rendu de l'examen…" },
+    laboratoire: { titre: "Résultats",                   label: "Résultats",    action: "Saisir les résultats", placeholder: "Saisir les résultats…" },
+    chevet:      { titre: "Résultat",                    label: "Résultat",     action: "Saisir le résultat", placeholder: "Saisir le résultat de l'examen réalisé au lit du patient…" },
+    exploration: { titre: "Compte-rendu d'exploration",  label: "Compte-rendu", action: "Réaliser l'examen", placeholder: "Saisir le compte-rendu de l'exploration…" },
+    avis:        { titre: "Avis spécialisé",             label: "Avis",         action: "Rendre l'avis", placeholder: "Saisir l'avis spécialisé…" },
+    autre:       { titre: "Compte-rendu",                label: "Compte-rendu", action: "Réaliser l'examen", placeholder: "Saisir le compte-rendu de l'examen…" }
+  };
+  const libelle = (service) => LIBELLES[service] || LIBELLES.autre;
 
-  for (const docSnap of snapshot.docs) {
-    const data = docSnap.data();
-    const hospId = data.hospitalisationActiveId;
+  // ==============================
+  // 🎛️ État + filtres (mémorisés sur ce poste)
+  // ==============================
+  const STORE_KEY = "gestionnaireExamens.filtres.v1";
+  const etat = {
+    patients: [],
+    services: new Set(["imagerie"]),   // vide = tous les services
+    categories: new Set(),             // vide = toutes les catégories
+    masquerPris: false
+  };
 
-    if (!hospId) continue;
+  function chargerFiltres() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+      if (!s) return;
+      etat.services = new Set((s.services || []).filter((k) => SERVICES[k]));
+      etat.categories = new Set(s.categories || []);
+      etat.masquerPris = !!s.masquerPris;
+    } catch (_) { /* stockage indisponible : filtres par défaut */ }
+  }
+  function sauverFiltres() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        services: [...etat.services],
+        categories: [...etat.categories],
+        masquerPris: etat.masquerPris
+      }));
+    } catch (_) { /* ignoré */ }
+  }
 
-    const hospRef = doc(db, "hospitalisations", hospId);
-    const hospSnap = await getDoc(hospRef);
-    if (!hospSnap.exists()) continue;
+  // ==============================
+  // 🙋 Identité + prise en charge
+  // ==============================
+  function moi() {
+    const u = auth.currentUser;
+    return {
+      uid: u?.uid || "",
+      nom: medecinNom || u?.displayName || u?.email || "Utilisateur",
+      specialite: medecinSpecialite || ""
+    };
+  }
+  const estMoi = (pec) => !!pec && !!moi().uid && pec.uid === moi().uid;
 
-    const hosp = hospSnap.data();
+  function examVisible(e) {
+    if (etat.services.size && !etat.services.has(e.service)) return false;
+    if (etat.categories.size && !etat.categories.has(e.categorieLabel)) return false;
+    if (etat.masquerPris && e.priseEnCharge && !estMoi(e.priseEnCharge)) return false;
+    return true;
+  }
 
-    const examensNonRealises = (hosp.examens || [])
-      .map((ex, i) => ({ ...ex, examIndex: i }))
-      .filter(ex => !ex.realise);
-
-    if (examensNonRealises.length === 0) continue;
-
-    result.push({
-      patientId: docSnap.id,
-      nom: data.nom,
-      prenom: data.prenom,
-      dateNaissance: data.dateNaissance,
-      position: data.position,
-      hospitalisationId: hospId,
-      examensNonRealises
+  /** Modifie UN examen dans une transaction (évite d'écraser les changements d'un collègue). */
+  async function modifierExamen(hospitalisationId, examIndex, typeAttendu, dateDemandeAttendue, mutation) {
+    const ref = doc(db, "hospitalisations", hospitalisationId);
+    return runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("HOSP_INTROUVABLE");
+      const examens = snap.data().examens || [];
+      const ex = examens[examIndex];
+      if (!ex || ex.type !== typeAttendu || (ex.dateDemande || "") !== (dateDemandeAttendue || "")) {
+        throw new Error("EXAMEN_CHANGE");
+      }
+      if (ex.realise) throw new Error("DEJA_REALISE");
+      mutation(ex);
+      tx.update(ref, { examens });
+      return { ...ex };
     });
   }
 
-  return result;
-}
+  function messageErreur(err) {
+    if (err?.message === "DEJA_REALISE") return "Cet examen vient d'être réalisé par un collègue";
+    if (err?.message === "EXAMEN_CHANGE") return "La liste a changé, actualisation…";
+    if (err?.message === "HOSP_INTROUVABLE") return "Hospitalisation introuvable";
+    if (err?.message === "PRIS") return `Déjà pris en charge par ${err.par || "un collègue"}`;
+    return "Erreur, veuillez réessayer";
+  }
 
-
-
-    function calculerAge(dateNaissance) {
-      const d = new Date(dateNaissance);
-      const today = new Date();
-      let age = today.getFullYear() - d.getFullYear();
-      const m = today.getMonth() - d.getMonth();
-      if (m < 0 || (m === 0 && today.getDate() < d.getDate())) age--;
-      return age;
-    }
-
-    function renderTable(patients) {
-      tableBody.innerHTML = patients.length ? "" : '<tr class="empty-row"><td colspan="5">Aucun examen en attente.</td></tr>';
-      patients.forEach(p => {
-        const examsList = p.examensNonRealises.map(e => `<span class="chip">${e.type || "Examen"}</span>`).join("");
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${p.nom}</td>
-          <td>${p.prenom}</td>
-          <td>${formaterDate(p.dateNaissance)}</td>
-          <td>${examsList}</td>
-          <td>${p.position || "N/A"}</td>`;
-        tr.ondblclick = () => showDetails(p);
-        tableBody.appendChild(tr);
+  async function prendreEnCharge(ex, hospitalisationId, { forcer = false } = {}) {
+    const m = moi();
+    if (!m.uid) { afficherBulle("Connexion requise pour prendre en charge", "alerte"); return false; }
+    try {
+      await modifierExamen(hospitalisationId, ex.examIndex, ex.type, ex.dateDemande, (e) => {
+        if (e.priseEnCharge && e.priseEnCharge.uid !== m.uid && !forcer) {
+          const er = new Error("PRIS"); er.par = e.priseEnCharge.nom; throw er;
+        }
+        e.priseEnCharge = { uid: m.uid, nom: m.nom, specialite: m.specialite, date: new Date().toISOString() };
       });
+      return true;
+    } catch (err) {
+      console.error("Prise en charge :", err);
+      afficherBulle(messageErreur(err), "alerte");
+      return false;
     }
-
-window.showDetails=async(patient)=> {
-  const detailPanel = document.getElementById("detailPanel");
-const detailContent = document.getElementById("detailContent");
-   if (!detailContent) {
-    return;
   }
 
-  detailPanel.style.display = "flex";
-showSpinner();
-
-
-  const hospRef = doc(db, "hospitalisations", patient.hospitalisationId);
-  const hospSnap = await getDoc(hospRef);
-
-  if (!hospSnap.exists()) {
-    alert("Hospitalisation introuvable");
-    hideSpinner();
-    return;
+  async function libererExamen(ex, hospitalisationId) {
+    const m = moi();
+    try {
+      await modifierExamen(hospitalisationId, ex.examIndex, ex.type, ex.dateDemande, (e) => {
+        if (e.priseEnCharge && e.priseEnCharge.uid !== m.uid) {
+          const er = new Error("PRIS"); er.par = e.priseEnCharge.nom; throw er;
+        }
+        delete e.priseEnCharge;
+      });
+      return true;
+    } catch (err) {
+      console.error("Libération :", err);
+      afficherBulle(messageErreur(err), "alerte");
+      return false;
+    }
   }
 
-  const hospData = hospSnap.data();
-  const examens = hospData.examens || [];
-console.log("Données examens brutes :", examens);
-  // 🔴 Examens NON réalisés
-  const examensNonRealisesHTML = examens
-    .map((e, i) => ({ ...e, examIndex: i }))
-    .filter(e => !e.realise)
-    .map(e => `
-      <div class="examen-encart">
-        <p><b>Type</b><span>${e.type || "N/A"}</span></p>
-        <p><b>Commentaire</b><span>${e.commentaire || "—"}</span></p>
-        <p><b>Date demande</b><span>${formatDateHeure(e.dateDemande)}</span></p>
-        <button onclick="
-          window.openEditModal(
-            '${patient.patientId}',
-            '${patient.hospitalisationId}',
-            ${e.examIndex}
-          )
-        ">
-          Réaliser l'examen
-        </button>
-      </div>
-    `)
-    .join("") || "<p class='empty-state'>Aucun examen en attente.</p>";
+  // ==============================
+  // 📋 Chargement des patients
+  // ==============================
+  async function loadPatients() {
+    const snapshot = await getDocs(collection(db, "patients"));
+    const avecHosp = snapshot.docs.filter((d) => d.data().hospitalisationActiveId);
+    const hospSnaps = await Promise.all(
+      avecHosp.map((d) => getDoc(doc(db, "hospitalisations", d.data().hospitalisationActiveId)))
+    );
 
-  // 🟢 Examens DÉJÀ réalisés
-  const examensRealisesHTML = examens
-    .filter(e => e.realise)
-    .map(e => `
-      <div class="examen-encart realise">
-        <p><b>Type</b><span>${e.type || "N/A"}</span></p>
-        <p><b>Compte rendu</b><span>${e.compteRendu || "—"}</span></p>
-        <p><b>Demandé</b><span>${formatDateHeure(e.dateDemande)}</span></p>
-        <p><b>Réalisé le</b><span>${formatDateHeure(e.dateRealisation)}</span></p>
-      </div>
-    `)
-    .join("") || "<p class='empty-state'>Aucun examen réalisé.</p>";
+    const result = [];
+    avecHosp.forEach((docSnap, i) => {
+      const hospSnap = hospSnaps[i];
+      if (!hospSnap.exists()) return;
+      const data = docSnap.data();
+      const hosp = hospSnap.data();
 
-  document.getElementById("detailData").innerHTML = `
-    <h2 class="d-title"><span class="avatar"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></span><span>${patient.prenom} ${patient.nom}</span></h2>
-    <div class="facts"><div class="fact"><span class="fact-k">Date de naissance</span><span class="fact-v">${formaterDate(patient.dateNaissance)}</span></div><div class="fact"><span class="fact-k">Position</span><span class="fact-v">${patient.position || "N/A"}</span></div></div>
+      const examensNonRealises = (hosp.examens || [])
+        .map((ex, idx) => enrichir(ex, idx))
+        .filter((ex) => !ex.realise);
+      if (examensNonRealises.length === 0) return;
 
-    <button id="ouvrirFicheBtn" class="btn-id btn-id-v"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Ouvrir la fiche Urgences</button>
+      result.push({
+        patientId: docSnap.id,
+        nom: data.nom,
+        prenom: data.prenom,
+        dateNaissance: data.dateNaissance,
+        position: data.position,
+        hospitalisationId: data.hospitalisationActiveId,
+        examensNonRealises
+      });
+    });
+    return result;
+  }
+  window.loadPatients = loadPatients;
 
-    <h3 class="sec-title"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Examens en attente</h3>
-    ${examensNonRealisesHTML}
-
-    <h3 class="sec-title"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Historique des examens réalisés</h3>
-    ${examensRealisesHTML}
-  `;
-
-  const ouvrirFicheBtn = document.getElementById("ouvrirFicheBtn");
-  if (ouvrirFicheBtn) {
-    ouvrirFicheBtn.onclick = () => {
-      window.parent.postMessage(
-        {
-          type: "OPEN_TAB",
-          title: `Fiche Urgences ${patient.nom} ${patient.prenom}`,
-          url: `fiche.html?id=${patient.patientId}`
-        },
-        "*"
-      );
+  function enrichir(ex, examIndex) {
+    const categorie = categorieParType(ex.type);
+    return {
+      ...ex,
+      examIndex,
+      service: serviceDe(ex, categorieParType),
+      categorieLabel: categorie || "Sans catégorie"
     };
   }
 
-  hideSpinner();
-  detailPanel.style.display = "flex";
-}
-
-// ==============================
-    validerBtn.onclick = async () => {
-      showSpinner();
-  if (!window.currentEdit) { hideSpinner(); return; }
-  if (!window.currentEdit?.hospitalisationId) {
-  console.error("❌ hospitalisationId manquant", window.currentEdit);
-  afficherBulle("Erreur interne (hospitalisation)", "alerte");
-  hideSpinner();
-  return;
-}
-
-
-  const { patientId, hospitalisationId, examIndex } = window.currentEdit;
-  const compteRendu = compteRenduInput.value.trim();
-
-  if (!compteRendu) {
-    afficherBulle("❌ Compte-rendu vide", "alerte");
-    hideSpinner();
-    return;
+  async function rafraichir({ spinner = false } = {}) {
+    if (spinner) showSpinner();
+    try {
+      etat.patients = await loadPatients();
+      rendre();
+    } catch (err) {
+      console.error("Chargement :", err);
+      if (spinner) afficherBulle("Impossible de charger la liste", "alerte");
+    } finally {
+      if (spinner) hideSpinner();
+    }
   }
 
-  const hospRef = doc(db, "hospitalisations", hospitalisationId);
-  const hospSnap = await getDoc(hospRef);
+  // ==============================
+  // 🖥️ Rendu : filtres + tableau
+  // ==============================
+  function rendreFiltres() {
+    const attente = etat.patients.flatMap((p) => p.examensNonRealises);
+    const cnt = {};
+    attente.forEach((e) => { cnt[e.service] = (cnt[e.service] || 0) + 1; });
 
-  if (!hospSnap.exists()) {
-    afficherBulle("❌ Hospitalisation introuvable", "alerte");
-    hideSpinner();
-    return;
+    document.getElementById("serviceFilters").innerHTML =
+      `<button type="button" class="fchip" data-svc="*" aria-pressed="${etat.services.size === 0}">Tous <span class="n">${attente.length}</span></button>` +
+      Object.entries(SERVICES).map(([k, s]) =>
+        `<button type="button" class="fchip" style="--c:${s.couleur}" data-svc="${k}" aria-pressed="${etat.services.has(k)}">${s.icone} ${esc(s.label)} <span class="n">${cnt[k] || 0}</span></button>`
+      ).join("");
+
+    // Catégories proposées = celles des examens des services choisis (+ celles déjà cochées)
+    const base = attente.filter((e) => !etat.services.size || etat.services.has(e.service));
+    const cats = [...new Set([...base.map((e) => e.categorieLabel), ...etat.categories])]
+      .sort((a, b) => a.localeCompare(b, "fr"));
+    const row = document.getElementById("categorieRow");
+    row.hidden = cats.length < 2 && etat.categories.size === 0;
+    document.getElementById("categorieFilters").innerHTML = cats.map((c) =>
+      `<button type="button" class="fchip" data-cat="${esc(c)}" aria-pressed="${etat.categories.has(c)}">${esc(c)}</button>`
+    ).join("");
+
+    document.getElementById("masquerPris").checked = etat.masquerPris;
+
+    // En-tête + boutons propres à l'imagerie
+    const kicker = document.getElementById("headKicker");
+    kicker.textContent = etat.services.size === 1 ? SERVICES[[...etat.services][0]].label : "Examens";
+    const imagerieActive = etat.services.size === 0 || etat.services.has("imagerie");
+    document.getElementById("btnScanner").hidden = !imagerieActive;
+    document.getElementById("btnIrm").hidden = !imagerieActive;
   }
 
-  const hospData = hospSnap.data();
-  const examen = hospData.examens?.[examIndex];
-
-  if (!examen) {
-    afficherBulle("❌ Examen introuvable", "alerte");
-    hideSpinner();
-    return;
+  function pastillePec(pec) {
+    if (!pec) return "";
+    const quand = pec.date ? ` title="Depuis ${esc(formatDateHeure(pec.date))}"` : "";
+    return estMoi(pec)
+      ? `<span class="take moi"${quand}>🔒 Vous</span>`
+      : `<span class="take autre"${quand}>🔒 ${esc(pec.nom || "Collègue")}</span>`;
   }
 
-  examen.realise = true;
-  examen.compteRendu = compteRendu;
-examen.dateRealisation = formatDateHeure(new Date().toISOString());
+  function rendre() {
+    rendreFiltres();
+    const tableBody = document.getElementById("patientsBody");
 
-  await updateDoc(hospRef, {
-    examens: hospData.examens
+    const lignes = etat.patients
+      .map((p) => ({ p, exams: p.examensNonRealises.filter(examVisible) }))
+      .filter((l) => l.exams.length);
+
+    const nbExams = lignes.reduce((n, l) => n + l.exams.length, 0);
+    document.getElementById("filterCount").textContent =
+      `${nbExams} examen${nbExams > 1 ? "s" : ""} · ${lignes.length} patient${lignes.length > 1 ? "s" : ""}`;
+
+    if (!lignes.length) {
+      const msg = etat.patients.length ? "Aucun examen en attente pour ces filtres." : "Aucun examen en attente.";
+      tableBody.innerHTML = `<tr class="empty-row"><td colspan="5">${msg}</td></tr>`;
+      return;
+    }
+
+    tableBody.innerHTML = "";
+    lignes.forEach(({ p, exams }) => {
+      const chips = exams.map((e) => {
+        const s = SERVICES[e.service] || SERVICES.autre;
+        return `<span class="chip svc" style="--c:${s.couleur}" title="${esc(s.label)}">${s.icone} ${esc(e.type || "Examen")}${pastillePec(e.priseEnCharge)}</span>`;
+      }).join("");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${esc(p.nom)}</td>
+        <td>${esc(p.prenom)}</td>
+        <td>${esc(formaterDate(p.dateNaissance))}</td>
+        <td>${chips}</td>
+        <td>${esc(p.position || "N/A")}</td>`;
+      tr.ondblclick = () => showDetails(p);
+      tableBody.appendChild(tr);
+    });
+  }
+  window.renderTable = (patients) => { if (patients) etat.patients = patients; rendre(); };
+
+  function formaterDate(dateStr) {
+    const d = new Date(dateStr);
+    if (isNaN(d)) return dateStr;
+    return d.toLocaleDateString("fr-FR");
+  }
+  window.formaterDate = formaterDate;
+
+  // ==============================
+  // 🔎 Détail patient
+  // ==============================
+  let detail = null; // { patient, examens: [...] }
+
+  function encartAttente(e) {
+    const s = SERVICES[e.service] || SERVICES.autre;
+    const lib = libelle(e.service);
+    const pec = e.priseEnCharge;
+    const classe = !pec ? "" : (estMoi(pec) ? "pris-moi" : "pris-autre");
+    const ligne = pec
+      ? `<p><b>Pris en charge</b><span>${estMoi(pec) ? "Vous" : esc(pec.nom || "Collègue")}${pec.specialite ? " (" + esc(pec.specialite) + ")" : ""} · ${esc(formatDateHeure(pec.date))}</span></p>`
+      : "";
+
+    let boutons = "";
+    if (!pec) {
+      boutons = `<button type="button" class="sec" data-action="prendre" data-idx="${e.examIndex}">✋ Prendre en charge</button>`;
+    } else if (estMoi(pec)) {
+      boutons = `<button type="button" class="sec" data-action="liberer" data-idx="${e.examIndex}">Libérer</button>`;
+    } else {
+      boutons = `<button type="button" class="sec" data-action="forcer" data-idx="${e.examIndex}">Prendre quand même</button>`;
+    }
+    boutons += `<button type="button" data-action="realiser" data-idx="${e.examIndex}">${esc(lib.action)}</button>`;
+
+    return `
+      <div class="examen-encart ${classe}">
+        <p><b>Type</b><span>${esc(e.type || "N/A")} <span class="svc-badge" style="--c:${s.couleur}">${s.icone} ${esc(s.label)}</span></span></p>
+        <p><b>Commentaire</b><span>${esc(e.commentaire || "—")}</span></p>
+        <p><b>Date demande</b><span>${esc(formatDateHeure(e.dateDemande))}</span></p>
+        ${ligne}
+        <div class="encart-actions">${boutons}</div>
+      </div>`;
+  }
+
+  window.showDetails = async (patient) => {
+    const detailPanel = document.getElementById("detailPanel");
+    const detailContent = document.getElementById("detailContent");
+    if (!detailContent) return;
+
+    detailPanel.style.display = "flex";
+    showSpinner();
+
+    const hospSnap = await getDoc(doc(db, "hospitalisations", patient.hospitalisationId));
+    if (!hospSnap.exists()) {
+      alert("Hospitalisation introuvable");
+      hideSpinner();
+      return;
+    }
+
+    const examens = (hospSnap.data().examens || []).map((e, i) => enrichir(e, i));
+    detail = { patient, examens };
+
+    const enAttente = examens.filter((e) => !e.realise);
+    const visibles = enAttente.filter(examVisible);
+    const masques = enAttente.length - visibles.length;
+
+    const examensNonRealisesHTML = visibles.map(encartAttente).join("")
+      || "<p class='empty-state'>Aucun examen en attente pour ces filtres.</p>";
+    const noteMasques = masques > 0
+      ? `<p class="hint" style="margin-bottom:12px">${masques} autre${masques > 1 ? "s" : ""} examen${masques > 1 ? "s" : ""} en attente masqué${masques > 1 ? "s" : ""} par vos filtres.</p>`
+      : "";
+
+    const examensRealisesHTML = examens
+      .filter((e) => e.realise)
+      .map((e) => {
+        const s = SERVICES[e.service] || SERVICES.autre;
+        const lib = libelle(e.service);
+        const par = e.realisePar?.nom ? `<p><b>Réalisé par</b><span>${esc(e.realisePar.nom)}</span></p>` : "";
+        return `
+        <div class="examen-encart realise">
+          <p><b>Type</b><span>${esc(e.type || "N/A")} <span class="svc-badge" style="--c:${s.couleur}">${s.icone} ${esc(s.label)}</span></span></p>
+          <p><b>${esc(lib.label)}</b><span>${esc(e.compteRendu || "—")}</span></p>
+          <p><b>Demandé</b><span>${esc(formatDateHeure(e.dateDemande))}</span></p>
+          <p><b>Réalisé le</b><span>${esc(formatDateHeure(e.dateRealisation))}</span></p>
+          ${par}
+        </div>`;
+      })
+      .join("") || "<p class='empty-state'>Aucun examen réalisé.</p>";
+
+    document.getElementById("detailData").innerHTML = `
+      <h2 class="d-title"><span class="avatar"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></span><span>${esc(patient.prenom)} ${esc(patient.nom)}</span></h2>
+      <div class="facts"><div class="fact"><span class="fact-k">Date de naissance</span><span class="fact-v">${esc(formaterDate(patient.dateNaissance))}</span></div><div class="fact"><span class="fact-k">Position</span><span class="fact-v">${esc(patient.position || "N/A")}</span></div></div>
+
+      <button id="ouvrirFicheBtn" class="btn-id btn-id-v"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Ouvrir la fiche Urgences</button>
+
+      <h3 class="sec-title"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Examens en attente</h3>
+      ${noteMasques}
+      ${examensNonRealisesHTML}
+
+      <h3 class="sec-title"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Historique des examens réalisés</h3>
+      ${examensRealisesHTML}
+    `;
+
+    const ouvrirFicheBtn = document.getElementById("ouvrirFicheBtn");
+    if (ouvrirFicheBtn) {
+      ouvrirFicheBtn.onclick = () => {
+        window.parent.postMessage(
+          {
+            type: "OPEN_TAB",
+            title: `Fiche Urgences ${patient.nom} ${patient.prenom}`,
+            url: `fiche.html?id=${patient.patientId}`
+          },
+          "*"
+        );
+      };
+    }
+
+    hideSpinner();
+    detailPanel.style.display = "flex";
+  };
+
+  /** Recharge le détail ouvert + la liste (après prise en charge, libération…) */
+  async function actualiserApresAction() {
+    const p = detail?.patient;
+    await Promise.all([
+      rafraichir(),
+      p ? window.showDetails(p) : Promise.resolve()
+    ]);
+  }
+
+  async function realiserExamen(ex) {
+    const p = detail.patient;
+    const m = moi();
+    const pec = ex.priseEnCharge;
+
+    if (m.uid) {
+      if (pec && !estMoi(pec)) {
+        const ok = confirm(`${pec.nom || "Un collègue"} s'occupe déjà de cet examen.\nLe réaliser quand même ?`);
+        if (!ok) return;
+        if (!(await prendreEnCharge(ex, p.hospitalisationId, { forcer: true }))) { await actualiserApresAction(); return; }
+      } else if (!pec) {
+        if (!(await prendreEnCharge(ex, p.hospitalisationId))) { await actualiserApresAction(); return; }
+      }
+    }
+    window.openEditModal(p.patientId, p.hospitalisationId, ex.examIndex, ex.type, ex.dateDemande, ex.service);
+  }
+
+  document.getElementById("detailData").addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("button[data-action]");
+    if (!btn || !detail) return;
+    const ex = detail.examens[Number(btn.dataset.idx)];
+    if (!ex) return;
+    const hospId = detail.patient.hospitalisationId;
+
+    btn.disabled = true;
+    try {
+      switch (btn.dataset.action) {
+        case "prendre":
+          if (await prendreEnCharge(ex, hospId)) afficherBulle("✋ Examen pris en charge", "administratif");
+          await actualiserApresAction();
+          break;
+        case "forcer":
+          if (!confirm(`${ex.priseEnCharge?.nom || "Un collègue"} s'en occupe déjà.\nPrendre quand même la main ?`)) { btn.disabled = false; return; }
+          if (await prendreEnCharge(ex, hospId, { forcer: true })) afficherBulle("✋ Examen repris en charge", "administratif");
+          await actualiserApresAction();
+          break;
+        case "liberer":
+          if (await libererExamen(ex, hospId)) afficherBulle("Examen libéré", "administratif");
+          await actualiserApresAction();
+          break;
+        case "realiser":
+          await realiserExamen(ex);
+          btn.disabled = false;
+          break;
+      }
+    } catch (err) {
+      console.error(err);
+      btn.disabled = false;
+    }
   });
 
-  // 🗂️ Génération automatique du compte-rendu au format .ord + enregistrement dans "documents"
-  try {
-    let patientData = {};
-    if (patientId) {
-      const patientSnap = await getDoc(doc(db, "patients", patientId));
-      if (patientSnap.exists()) patientData = patientSnap.data();
+  // ==============================
+  // 🗂️ Compte-rendu / résultat
+  // ==============================
+  window.openEditModal = (patientId, hospitalisationId, examIndex, type, dateDemande, service) => {
+    const editModal = document.getElementById("editModal");
+    const compteRenduInput = document.getElementById("compteRenduInput");
+    const lib = libelle(service);
+
+    window.currentEdit = { patientId, hospitalisationId, examIndex, type, dateDemande, service };
+
+    document.getElementById("crTitre").textContent = lib.titre + (type ? ` — ${type}` : "");
+    compteRenduInput.placeholder = lib.placeholder;
+    compteRenduInput.value = "";
+    editModal.style.display = "flex";
+  };
+
+  const detailPanel = document.getElementById("detailPanel");
+  const editModal = document.getElementById("editModal");
+  const compteRenduInput = document.getElementById("compteRenduInput");
+
+  document.getElementById("closeBtnDetail").onclick = () => { detailPanel.style.display = "none"; detail = null; };
+  document.getElementById("closeEditModal").onclick = () => { editModal.style.display = "none"; window.currentEdit = null; };
+  document.getElementById("fermerCompteRenduModalBtn").onclick = () => {
+    document.getElementById("modal-compte-rendu-pret").style.display = "none";
+  };
+
+  // Génération du compte-rendu au format .ord
+  window.genererOrdCompteRendu = function (examen, patientData, compteRendu) {
+    const maintenant = new Date();
+    const hospitalisationId = patientData.hospitalisationActiveId || "";
+    const lib = libelle(examen.service || serviceDe(examen, categorieParType));
+    return {
+      logo: "logog2.png",
+      date: maintenant.toLocaleDateString("fr-FR"),
+      lieu: window.medecinLieu || "",
+      titre: `${lib.titre} — ${examen.type || "Examen"}`,
+      patient: {
+        prenom: patientData.prenom || "",
+        nom: patientData.nom || "",
+        date_Naissance: window.formaterDate ? window.formaterDate(patientData.dateNaissance) : (patientData.dateNaissance || "")
+      },
+      hospitalisationId: hospitalisationId,
+      medecin: {
+        nom: window.medecinNom || "",
+        specialite: window.medecinSpecialite || ""
+      },
+      contenu: [
+        { type: "bold", value: "Examen : " },
+        { type: "text", value: examen.type || "N/A" },
+        { type: "newline" },
+        { type: "bold", value: "Date de la demande : " },
+        { type: "text", value: formatDateHeure(examen.dateDemande) },
+        { type: "newline" },
+        { type: "bold", value: "Date de réalisation : " },
+        { type: "text", value: examen.dateRealisation || formatDateHeure(new Date().toISOString()) },
+        { type: "newline" },
+        { type: "bold", value: "Réalisé par : " },
+        { type: "text", value: `${window.medecinNom || ""}${window.medecinSpecialite ? " (" + window.medecinSpecialite + ")" : ""}` },
+        { type: "separator" },
+        { type: "bold", value: `${lib.label} :` },
+        { type: "newline" },
+        { type: "text", value: compteRendu }
+      ]
+    };
+  };
+
+  function formatDateHeure(input) {
+    if (!input) return "?";
+    let date;
+    if (input instanceof Date) {
+      date = input;
+    } else if (typeof input === "number") {
+      date = new Date(input);
+    } else if (typeof input === "string" && input.includes("T")) {
+      date = new Date(input);
+    } else if (typeof input === "string" && input.includes("/")) {
+      const [datePart, timePart] = input.split(" ");
+      if (!datePart || !timePart) return "?";
+      const [day, month, year] = datePart.split("/").map(Number);
+      const [hour, minute, second] = timePart.split(":").map(Number);
+      date = new Date(year, month - 1, day, hour, minute, second);
+    } else {
+      date = new Date(input);
     }
+    if (isNaN(date.getTime())) return "?";
 
-    const ord = window.genererOrdCompteRendu(examen, patientData, compteRendu);
-
- const docRef = await addDoc(collection(db, "documents"), {
-    patientId: patientId || null,
-    type: `Compte-rendu ${examen.type || "examen"}`,
-    dateCreation: formatDateHeure(new Date().toISOString()),
-    contenu: compteRendu,
-    ord
-});
-
-const id = docRef.id;
-
-
-
-    if (window.ordToPDF) {
-      const pdfBlob = await window.ordToPDF(ord);
-      const url = URL.createObjectURL(pdfBlob);
-      const ouvrirBtn = document.getElementById("ouvrirCompteRenduBtn");
-      if (ouvrirBtn) ouvrirBtn.onclick = () =>{ 
-        const nom = `Compte-rendu ${examen.type || "examen"}`;
-window.parent.postMessage(
-    {
-      type: "OPEN_TAB",
-      title: nom,
-      url: `viewer.html?id=${id}`
-    },
-    "*"
-  );}
-      const modalPret = document.getElementById("modal-compte-rendu-pret");
-      if (modalPret) modalPret.style.display = "flex";
-    }
-  } catch (err) {
-    console.error("❌ Erreur génération compte-rendu .ord :", err);
-    afficherBulle("⚠️ Examen enregistré, mais le compte-rendu .ord n'a pas pu être généré", "alerte");
+    const dd = String(date.getDate()).padStart(2, "0");
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const yyyy = date.getFullYear();
+    const hh = String(date.getHours()).padStart(2, "0");
+    const min = String(date.getMinutes()).padStart(2, "0");
+    const ss = String(date.getSeconds()).padStart(2, "0");
+    return `${dd}/${mm}/${yyyy} ${hh}:${min}:${ss}`;
   }
 
- hideSpinner();
-  afficherBulle("✔️ Examen enregistré", "administratif");
-  editModal.style.display = "none";
-  detailPanel.style.display = "none";
+  document.getElementById("ajouterHorodatageBtn").onclick = () => {
+    const ts = `[${formatDateHeure(new Date().toISOString())}] `;
+    const el = compteRenduInput;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, start) + ts + el.value.slice(end);
+    el.focus();
+    el.selectionStart = el.selectionEnd = start + ts.length;
+  };
 
-  const patients = await loadPatients();
-  renderTable(patients);
- 
-};
-const patients = await loadPatients();
-renderTable(patients);
+  document.getElementById("validerBtn").onclick = async () => {
+    showSpinner();
+    const ce = window.currentEdit;
+    if (!ce) { hideSpinner(); return; }
+    if (!ce.hospitalisationId) {
+      console.error("❌ hospitalisationId manquant", ce);
+      afficherBulle("Erreur interne (hospitalisation)", "alerte");
+      hideSpinner();
+      return;
+    }
 
-}); // ✅ FIN du DOMContentLoaded principal
+    const { patientId, hospitalisationId, examIndex, type, dateDemande } = ce;
+    const compteRendu = compteRenduInput.value.trim();
+    if (!compteRendu) {
+      afficherBulle("❌ Compte-rendu vide", "alerte");
+      hideSpinner();
+      return;
+    }
 
+    const m = moi();
+    let examen;
+    try {
+      examen = await modifierExamen(hospitalisationId, examIndex, type, dateDemande, (e) => {
+        e.realise = true;
+        e.compteRendu = compteRendu;
+        e.dateRealisation = formatDateHeure(new Date().toISOString());
+        if (m.uid) {
+          e.realisePar = { uid: m.uid, nom: m.nom, specialite: m.specialite };
+          if (!e.priseEnCharge) e.priseEnCharge = { uid: m.uid, nom: m.nom, specialite: m.specialite, date: new Date().toISOString() };
+        }
+      });
+    } catch (err) {
+      console.error("❌ Enregistrement examen :", err);
+      afficherBulle("❌ " + messageErreur(err), "alerte");
+      hideSpinner();
+      if (err?.message === "DEJA_REALISE" || err?.message === "EXAMEN_CHANGE") {
+        editModal.style.display = "none";
+        detailPanel.style.display = "none";
+        await rafraichir();
+      }
+      return;
+    }
+
+    // 🗂️ Génération automatique du compte-rendu au format .ord + enregistrement dans "documents"
+    try {
+      let patientData = {};
+      if (patientId) {
+        const patientSnap = await getDoc(doc(db, "patients", patientId));
+        if (patientSnap.exists()) patientData = patientSnap.data();
+      }
+
+      const ord = window.genererOrdCompteRendu(
+        { ...examen, service: ce.service || serviceDe(examen, categorieParType) },
+        patientData,
+        compteRendu
+      );
+
+      const docRef = await addDoc(collection(db, "documents"), {
+        patientId: patientId || null,
+        type: `Compte-rendu ${examen.type || "examen"}`,
+        dateCreation: formatDateHeure(new Date().toISOString()),
+        contenu: compteRendu,
+        ord
+      });
+      const id = docRef.id;
+
+      if (window.ordToPDF) {
+        await window.ordToPDF(ord);
+        const ouvrirBtn = document.getElementById("ouvrirCompteRenduBtn");
+        if (ouvrirBtn) ouvrirBtn.onclick = () => {
+          const nom = `Compte-rendu ${examen.type || "examen"}`;
+          window.parent.postMessage(
+            { type: "OPEN_TAB", title: nom, url: `viewer.html?id=${id}` },
+            "*"
+          );
+        };
+        const modalPret = document.getElementById("modal-compte-rendu-pret");
+        if (modalPret) modalPret.style.display = "flex";
+      }
+    } catch (err) {
+      console.error("❌ Erreur génération compte-rendu .ord :", err);
+      afficherBulle("⚠️ Examen enregistré, mais le compte-rendu .ord n'a pas pu être généré", "alerte");
+    }
+
+    hideSpinner();
+    afficherBulle("✔️ Examen enregistré", "administratif");
+    editModal.style.display = "none";
+    detailPanel.style.display = "none";
+    detail = null;
+    window.currentEdit = null;
+
+    await rafraichir();
+  };
+
+  // ==============================
+  // 🎛️ Événements des filtres
+  // ==============================
+  document.getElementById("serviceFilters").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-svc]");
+    if (!b) return;
+    const k = b.dataset.svc;
+    if (k === "*") etat.services.clear();
+    else if (etat.services.has(k)) etat.services.delete(k);
+    else etat.services.add(k);
+    etat.categories.clear();
+    sauverFiltres();
+    rendre();
+  });
+  document.getElementById("categorieFilters").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-cat]");
+    if (!b) return;
+    const c = b.dataset.cat;
+    if (etat.categories.has(c)) etat.categories.delete(c); else etat.categories.add(c);
+    sauverFiltres();
+    rendre();
+  });
+  document.getElementById("masquerPris").addEventListener("change", (ev) => {
+    etat.masquerPris = ev.target.checked;
+    sauverFiltres();
+    rendre();
+  });
+  document.getElementById("refreshPatientsBtn").onclick = () => rafraichir({ spinner: true });
+
+  // Actualisation automatique : on voit qui a pris quoi sans recharger la page
+  const INTERVALLE_AUTO_MS = 45000;
+  function modalOuverte() {
+    return ["detailPanel", "editModal"].some((id) => document.getElementById(id).style.display === "flex");
+  }
+  setInterval(() => { if (!document.hidden && !modalOuverte()) rafraichir(); }, INTERVALLE_AUTO_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !modalOuverte()) rafraichir(); });
 
   // --- 🫧 Notifications bulles ---
   const ORIGINE_PARENT_BULLE = "*";
 
-
-function afficherBulle(message, typeBulle){
-
-  if(window.parent === window){
-
-    console.warn("afficherBulle appelée sans parent, message perdu :", message);
-
-    return;
-
+  function afficherBulle(message, typeBulle) {
+    if (window.parent === window) {
+      console.warn("afficherBulle appelée sans parent, message perdu :", message);
+      return;
+    }
+    window.parent.postMessage({ source: "notification-bulle", message, typeBulle }, ORIGINE_PARENT_BULLE);
   }
 
-  window.parent.postMessage(
+  /* relais : si ce code lui-même iframe d'autres codes qui
+     demandent une bulle, on transmet plus haut à notre tour */
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.source === "notification-bulle" && window.parent !== window) {
+      window.parent.postMessage(event.data, ORIGINE_PARENT_BULLE);
+    }
+  });
 
-    {
-      source:"notification-bulle",
-      message,
-      typeBulle
-    },
+  // --- 🔒 Verrouillage de l'application (inchangé) ---
+  let appLocked = false;
 
-    ORIGINE_PARENT_BULLE
+  window.addEventListener("message", (event) => {
+    if (event.origin !== "*") {
+      return;
+    }
+    if (!event.data) return;
 
-  );
+    if (event.data.type === "APP_LOCK") {
+      appLocked = true;
+      document.body.style.filter = "grayscale(0.8)";
+    }
+    if (event.data.type === "APP_UNLOCK") {
+      appLocked = false;
+      document.body.style.filter = "none";
+    }
+  });
 
-}
-
-
-/* relais : si ce code lui-même iframe d'autres codes qui
-   demandent une bulle, on transmet plus haut à notre tour */
-
-window.addEventListener("message",(event)=>{
-
-  if(
-    event.data &&
-    event.data.source==="notification-bulle" &&
-    window.parent!==window
-  ){
-
-    window.parent.postMessage(event.data, ORIGINE_PARENT_BULLE);
-
-  }
-
-});
-
-// ✅ Fonction accessible globalement pour ouvrir la modale d'édition
-window.openEditModal = (patientId, hospitalisationId, examIndex) => {
-  const editModal = document.getElementById("editModal");
-  const compteRenduInput = document.getElementById("compteRenduInput");
-
-  // ✅ on stocke CE DONT ON A VRAIMENT BESOIN (patientId requis pour générer le .ord)
-  window.currentEdit = {
-    patientId,
-    hospitalisationId,
-    examIndex
-  };
-
-  compteRenduInput.value = "";
-  editModal.style.display = "flex";
-};
-
-// ==============================
-// 🗂️ Génération du compte-rendu au format .ord
-// ==============================
-window.genererOrdCompteRendu = function (examen, patientData, compteRendu) {
-  const maintenant = new Date();
-const hospitalisationId =
-    patientData.hospitalisationActiveId ||
-    "";
-  return {
-    logo: "logog2.png",
-    date: maintenant.toLocaleDateString("fr-FR"),
-    lieu: window.medecinLieu || "",
-    titre: `Compte-rendu — ${examen.type || "Examen"}`,
-    patient: {
-      prenom: patientData.prenom || "",
-      nom: patientData.nom || "",
-      date_Naissance: window.formaterDate ? window.formaterDate(patientData.dateNaissance) : (patientData.dateNaissance || "")
-    },
-hospitalisationId:hospitalisationId,
-    medecin: {
-      nom: window.medecinNom || "",
-      specialite: window.medecinSpecialite || ""
-    },
-    contenu: [
-      { type: "bold", value: "Examen : " },
-      { type: "text", value: examen.type || "N/A" },
-      { type: "newline" },
-      { type: "bold", value: "Date de la demande : " },
-      { type: "text", value: formatDateHeure(examen.dateDemande) },
-      { type: "newline" },
-      { type: "bold", value: "Date de réalisation : " },
-      { type: "text", value: examen.dateRealisation || formatDateHeure(new Date().toISOString()) },
-      { type: "newline" },
-      { type: "bold", value: "Réalisé par : " },
-      { type: "text", value: `${window.medecinNom || ""}${window.medecinSpecialite ? " (" + window.medecinSpecialite + ")" : ""}` },
-      { type: "separator" },
-      { type: "bold", value: "Compte-rendu :" },
-      { type: "newline" },
-      { type: "text", value: compteRendu }
-    ]
-  };
-};
-function formatDateHeure(input) {
-  if (!input) return "?";
-
-  let date;
-
-  // 1️⃣ Déjà un objet Date
-  if (input instanceof Date) {
-    date = input;
-  }
-
-  // 2️⃣ Timestamp numérique
-  else if (typeof input === "number") {
-    date = new Date(input);
-  }
-
-  // 3️⃣ ISO string (ex: new Date().toISOString())
-  else if (typeof input === "string" && input.includes("T")) {
-    date = new Date(input);
-  }
-
-  // 4️⃣ Format "DD/MM/YYYY HH:MM:SS"
-  else if (typeof input === "string" && input.includes("/")) {
-    const [datePart, timePart] = input.split(" ");
-
-    if (!datePart || !timePart) return "?";
-
-    const [day, month, year] = datePart.split("/").map(Number);
-    const [hour, minute, second] = timePart.split(":").map(Number);
-
-    date = new Date(year, month - 1, day, hour, minute, second);
-  }
-
-  // 5️⃣ fallback
-  else {
-    date = new Date(input);
-  }
-
-  if (isNaN(date.getTime())) return "?";
-
-  const dd = String(date.getDate()).padStart(2, "0");
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const yyyy = date.getFullYear();
-
-  const hh = String(date.getHours()).padStart(2, "0");
-  const min = String(date.getMinutes()).padStart(2, "0");
-  const ss = String(date.getSeconds()).padStart(2, "0");
-
-  return `${dd}/${mm}/${yyyy} ${hh}:${min}:${ss}`;
-}
-document.addEventListener("DOMContentLoaded", () => {
-
-  document.querySelectorAll(".menu-toggle").forEach(btn => {
-    btn.addEventListener("click", (e) => {
+  document.addEventListener("click", function (e) {
+    if (appLocked) {
       e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
 
-      const wrapper = btn.closest(".menu-wrapper");
-      if (!wrapper) return;
-
-      // Ferme les autres menus
-      document.querySelectorAll(".menu-wrapper.open").forEach(w => {
-        if (w !== wrapper) w.classList.remove("open");
-      });
-
-      // Toggle celui-ci
-      wrapper.classList.toggle("open");
-    });
-  });
-
-  // clic ailleurs → fermeture
-  document.addEventListener("click", () => {
-    document.querySelectorAll(".menu-wrapper.open")
-      .forEach(w => w.classList.remove("open"));
-  });
-
-});
-document.getElementById("refreshPatientsBtn").onclick = async () => {
+  // --- 🚀 Démarrage ---
+  chargerFiltres();
+  rendreFiltres();
   showSpinner();
   try {
-    const patients = await loadPatients();
-    renderTable(patients);
+    await chargerCategories();
+    etat.patients = await loadPatients();
+    rendre();
+  } catch (err) {
+    console.error("Chargement initial :", err);
+    document.getElementById("modal-error").style.display = "flex";
   } finally {
     hideSpinner();
   }
-};
-let appLocked = false;
-
-window.addEventListener("message", (event) => {
-
-    if (event.origin !== "*") {
-        return;
-    }
-
-  if (!event.data) return;
-
-  if (event.data.type === "APP_LOCK") {
-    appLocked = true;
-
-    // Stopper timers éventuels si besoin
-    document.body.style.filter = "grayscale(0.8)";
-  }
-
-  if (event.data.type === "APP_UNLOCK") {
-    appLocked = false;
-    document.body.style.filter = "none";
-  }
-});
-function renderTable(patients) {
-  const tableBody = document.getElementById("patientsBody");
-  tableBody.innerHTML = patients.length ? "" : '<tr class="empty-row"><td colspan="5">Aucun examen en attente.</td></tr>';
-  patients.forEach(p => {
-    const examsList = p.examensNonRealises.map(e => `<span class="chip">${e.type || "Examen"}</span>`).join("");
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${p.nom}</td>
-      <td>${p.prenom}</td>
-      <td>${formaterDate(p.dateNaissance)}</td>
-      <td>${examsList}</td>
-      <td>${p.position || "N/A"}</td>`;
-    tr.ondblclick = () => showDetails(p);
-    tableBody.appendChild(tr);
-  });
-}
-function formaterDate(dateStr) {
-      const d = new Date(dateStr);
-      if (isNaN(d)) return dateStr;
-      return d.toLocaleDateString('fr-FR');
-    }
-    window.formaterDate = formaterDate;
-window.renderTable = renderTable;
-document.addEventListener("click", function(e){
-  if(appLocked){
-    e.stopPropagation();
-    e.preventDefault();
-  }
-}, true);
 </script>
 
 </body>
