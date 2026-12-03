@@ -987,11 +987,14 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;he
   transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1),visibility .2s;
 }
 .smart.open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
-.smart-head{flex:none;margin:0;min-height:38px}
+.smart-head{flex:none;margin:0;min-height:38px;flex-wrap:wrap;row-gap:8px}
 .smart-title{font-size:15px}
 .smart-sub{display:block}
 .smart-toggle{margin-left:auto}
-.smart-undo{margin-left:0;max-width:48%;overflow:hidden}
+.smart-undo{order:3;flex:1 0 100%;box-sizing:border-box;max-width:100%;margin:0;justify-content:space-between;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;font-size:13px;line-height:1.35;overflow:visible}
+.smart-undo>span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.smart-undo-btn{flex:none}
+.smart-head .smart-toggle{order:2;margin-left:auto}
 .smart-rail{
   display:flex;flex:1 1 auto;min-height:0;flex-direction:column;gap:9px;
   overflow-x:hidden;overflow-y:auto;padding:2px 4px 4px 2px;
@@ -2520,6 +2523,7 @@ function smartNotifier(uid, titre, contenu, histo) {
   demanderNotification(uid, titre, contenu);
   try { ajouterEntreeHistorique(histo, { silencieux: true }); } catch (e) {}
   smartMessage("Notification envoyée");
+  return true;
 }
 
 function smartCalculer(hosp, p) {
@@ -3323,7 +3327,14 @@ function smartRendre() {
     const lancer = async () => {
       if (el.classList.contains("busy")) return;
       el.classList.add("busy");
-      try { await t.run(); }
+      try {
+        const fait = await t.run();
+        if (fait === true) {
+          smartIgnorees.add(t.id + "|" + t.sig);
+          smartSauverIgnorees();
+          smartRendre();
+        }
+      }
       catch (err) { console.error("Action rapide :", err); smartMessage("Action impossible, réessayez."); }
       finally { setTimeout(() => el.classList.remove("busy"), 700); }
     };

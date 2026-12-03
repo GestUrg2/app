@@ -1766,6 +1766,67 @@ kbd.gs-k{padding:4px 7px;border-radius:7px;border:1px solid var(--line);backgrou
 .gs-foot{display:flex;gap:16px;padding:9px 16px;border-top:1px solid var(--line-soft);background:var(--field);font:500 12px/1 var(--font);color:var(--muted)}
 @media (hover:none){.gs-foot{display:none}}
 @media (prefers-reduced-motion:reduce){.sk,.hw-live{animation:none}.hw,.hw-backdrop{transition:none}}
+
+/* =====================================================================
+   BARRE DU HAUT FLUIDE : s'adapte à la hauteur de l'écran
+   (en-tête + onglets rétrécissent sur petits écrans pour laisser
+   plus de place au contenu en dessous)
+   ===================================================================== */
+:root{
+  --tb-main-h:clamp(42px, 8vh, 64px);
+  --tb-tabs-h:clamp(28px, 5.5vh, 44px);
+  --tb-btn-h:clamp(32px, 6vh, 44px);
+  --tb-pad-y:clamp(4px, 1vh, 8px);
+  --tb-ico:clamp(15px, 2.6vh, 20px);
+}
+@supports (height:1dvh){
+  :root{
+    --tb-main-h:clamp(42px, 8dvh, 64px);
+    --tb-tabs-h:clamp(28px, 5.5dvh, 44px);
+    --tb-btn-h:clamp(32px, 6dvh, 44px);
+    --tb-pad-y:clamp(4px, 1dvh, 8px);
+    --tb-ico:clamp(15px, 2.6dvh, 20px);
+  }
+}
+#topbar-main{
+  height:var(--tb-main-h);
+  padding-top:var(--tb-pad-y);padding-bottom:var(--tb-pad-y);
+  box-sizing:border-box;
+}
+#app-title{font-size:clamp(14px, 2.6vh, 18px);gap:clamp(8px, 1.4vh, 12px)}
+.brand{
+  width:clamp(26px, 4.8vh, 38px);height:clamp(26px, 4.8vh, 38px);
+  border-radius:clamp(8px, 1.4vh, 11px);
+}
+.brand .i{width:clamp(15px, 2.8vh, 22px);height:clamp(15px, 2.8vh, 22px)}
+.btn-id{
+  min-height:var(--tb-btn-h);
+  padding:0 clamp(10px, 1.6vw, 16px);
+  font-size:clamp(13px, 2.1vh, 15px);
+}
+.btn-id .i{width:var(--tb-ico);height:var(--tb-ico)}
+.btn-id .i.sm{width:calc(var(--tb-ico) * .85);height:calc(var(--tb-ico) * .85)}
+#topbar-main.compact .btn-id{padding:0;width:var(--tb-btn-h)}
+#tabs{
+  min-height:var(--tb-tabs-h);
+  padding-top:clamp(2px, .8vh, 6px);
+  box-sizing:border-box;
+}
+.tab{
+  height:calc(var(--tb-tabs-h) - clamp(2px, .8vh, 6px));
+  font-size:clamp(12px, 2vh, 14px);
+  padding:0 6px 0 clamp(10px, 1.2vw, 16px);
+  gap:clamp(6px, 1vw, 10px);
+}
+.tab span.close{width:clamp(18px, 3.2vh, 22px);height:clamp(18px, 3.2vh, 22px)}
+.dropdown-content{top:calc(100% + 6px)}
+
+/* Écrans très peu hauts (téléphone en paysage…) */
+@media (max-height:480px){
+  #topbar-main{gap:8px}
+  #actions{gap:4px}
+  #shell-topbar{box-shadow:0 2px 8px rgba(0,0,0,.1)}
+}
 </style>
 </head>
 <body>
@@ -2902,6 +2963,7 @@ function adjustContentTop() {
 }
 window.addEventListener("load", adjustContentTop);
 window.addEventListener("resize", adjustContentTop);
+if ("ResizeObserver" in window) new ResizeObserver(adjustContentTop).observe(document.getElementById("shell-topbar"));
 new MutationObserver(adjustContentTop).observe(document.getElementById("tabs"), { childList: true });
 
 loadHomeMessages();
