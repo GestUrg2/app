@@ -5,9 +5,10 @@
    Chaque brancardage est aussi un ACTE de l’hospitalisation (hospitalisations/{id}.actes[], repéré par brancardageId) :
    créé à la demande, puis mis à jour (statut, échéance, commentaires = mission + bloc horaire) à chaque changement d’état, quelle que soit la page qui le provoque. */
 
-const ACTIVES = ["en_attente", "affecte", "depart", "transfert"];
+export const ACTIVES = ["en_attente", "affecte", "depart", "transfert"];
 export const POSITIONS = { debout: "Debout", chaise: "Fauteuil / chaise", allonge: "Allongé (brancard)" };
 export const STATUTS = { disponible: "Disponible", depart: "En départ", transfert: "En transfert", indispo: "Indisponible" };
+export const MOTIFS_REFUS = { erreur_demande: "Erreur dans la demande", mauvais_patient: "Mauvais patient / identité", mauvais_lieu: "Lieu incorrect", patient_pas_pret: "Patient non prêt / introuvable", materiel: "Matériel inadapté (position)", autre: "Autre" };
 export const ETAPES = { en_attente: "En attente d’un brancardier", affecte: "Brancardier affecté", depart: "En départ", transfert: "En transfert", termine: "Terminé", annule: "Annulé" };
 
 /* À adapter à l’hôpital : e = étage, b = bâtiment. Peut être remplacé sans toucher au code via le document Firestore rdv-config/brancardage ({lieux:[…], params:{…}}). */
@@ -60,8 +61,10 @@ export const descriptionActe = c =>
 export function blocHoraire(c) {
   const h = c.heures || {}, l = [];
   if (hm(h.demande)) l.push(`Demandé : ${hm(h.demande)}${c.demandeurNom ? " · " + c.demandeurNom : ""}`);
+  (c.refus || []).forEach(r => l.push(`Refusé : ${hm(r.heure)} · ${r.nom || "—"}${r.motif ? " (" + r.motif + ")" : ""}`));
   if (c.statut === "en_attente") l.push("En attente d’un brancardier");
   if (hm(h.affecte)) l.push(`Affecté : ${hm(h.affecte)}${c.nomAmbulancier ? " · " + c.nomAmbulancier : ""}${c.etaArrivee ? ` (arrivée estimée ${hm(c.etaArrivee)})` : ""}`);
+  (c.aides || []).forEach(a => l.push(`Renfort : ${hm(a.heure)} · ${a.nom || "—"}${a.fin ? " (jusqu’à " + hm(a.fin) + ")" : ""}`));
   if (hm(h.depart)) l.push(`En départ : ${hm(h.depart)}`);
   if (hm(h.transfert)) l.push(`En transfert : ${hm(h.transfert)}`);
   if (hm(h.termine)) {
@@ -144,7 +147,7 @@ export function creerMoteur(db, fb, { notifier } = {}) {
     const st = { affs: [], statuts: {}, courses: [], users: {} };
     let tm = null;
     const go = () => {
-      const r = { ...libres(st), attente: st.courses.filter(c => c.statut === "en_attente").length };
+      const r = { ...libres(st), attente: st.courses.filter(c => c.statut === "en_attente").length, courses: st.courses };
       cb(r);
       /* demande en attente + brancardier libre (il vient de se libérer, ou sa prise de service commence) : on affecte, sans action de sa part */
       if (r.attente && r.libres.length) { clearTimeout(tm); tm = setTimeout(dispatcher, 400 + Math.random() * 1200); }
@@ -198,7 +201,7 @@ export function creerMoteur(db, fb, { notifier } = {}) {
       const attente = st.courses.filter(x => x.statut === "en_attente").sort((x, y) => ms(x.heures?.demande) - ms(y.heures?.demande));
       const pris = new Set();
       for (const dem of attente) {
-        const cand = libres(st).libres.filter(x => !pris.has(x.uid));
+        const cand = libres(st).libres.filter(x => !pris.has(x.uid) && !(dem.refusePar || []).includes(x.uid));
         if (!cand.length) break;
         const best = cand.map(x => ({ x, d: calculerDelai(cfg, { ...dem, approche: approcheDe(cfg, x, dem) }) })).sort((p, q) => p.d.total - q.d.total || p.x.depuis - q.x.depuis)[0];
         if (await reserver(dem, best.x, best.d)) pris.add(best.x.uid);
@@ -218,8 +221,11 @@ export function creerMoteur(db, fb, { notifier } = {}) {
   async function avancer(id, uid, statut, arrivee = null) {
     const b = writeBatch(db), t = serverTimestamp();
     if (statut === "termine") {
+      let aides = [];
+      try { const cs = await getDoc(doc(db, "brancardages", id)); aides = cs.exists() ? (cs.data().aidesUid || []) : []; } catch (e) { console.warn(e); }
       b.update(doc(db, "brancardages", id), { statut, "heures.termine": t });
       b.set(B(uid), { statut: "disponible", courseId: deleteField(), majLe: t, lieu: arrivee }, { merge: true });
+      aides.forEach(a => b.set(B(a), { statut: "disponible", courseId: deleteField(), aide: deleteField(), majLe: t, lieu: arrivee }, { merge: true }));
     } else {
       b.update(doc(db, "brancardages", id), { statut, ["heures." + statut]: t });
       b.set(B(uid), { statut, majLe: t }, { merge: true });
@@ -239,6 +245,7 @@ export function creerMoteur(db, fb, { notifier } = {}) {
     const b = writeBatch(db);
     b.update(doc(db, "brancardages", c.id), { statut: "annule", "heures.annule": serverTimestamp() });
     if (c.uid) b.set(B(c.uid), { statut: "disponible", courseId: deleteField(), majLe: serverTimestamp() }, { merge: true });
+    (c.aidesUid || []).forEach(a => b.set(B(a), { statut: "disponible", courseId: deleteField(), aide: deleteField(), majLe: serverTimestamp() }, { merge: true }));
     await b.commit();
     await synchroActe(c.id);
     notif(c.uid, "❌ Brancardage annulé", "Patient : " + (c.patientNom || "—"));
@@ -254,5 +261,74 @@ export function creerMoteur(db, fb, { notifier } = {}) {
     notif(s.data().uid, "✏️ Brancardage modifié", texteMission({ ...s.data(), commentaire: String(commentaire ?? "").trim() }));
   }
 
-  return { config, ecouterDispo, creer, avancer, setStatut, annuler, modifier, dispatcher, synchroActe };
+  /* Prise manuelle d’une course en attente par un brancardier disponible */
+  async function prendre(id, uid, nom) {
+    const cfg = await config();
+    const [cs, bs] = await Promise.all([getDoc(doc(db, "brancardages", id)), getDoc(B(uid))]);
+    if (!cs.exists() || cs.data().statut !== "en_attente") return false;
+    const dem = { id, ...cs.data() }, x = { uid, nom, lieu: bs.exists() ? (bs.data().lieu || null) : null };
+    return reserver(dem, x, calculerDelai(cfg, { ...dem, approche: approcheDe(cfg, x, dem) }));
+  }
+
+  /* Refus d’une course (erreur de demande…) tant que le patient n’est pas pris en charge : retour en attente, jamais réattribuée à ce brancardier */
+  async function refuser(id, uid, nom, motif = "") {
+    const cR = doc(db, "brancardages", id);
+    let info = null;
+    await runTransaction(db, async tx => {
+      const cs = await tx.get(cR);
+      if (!cs.exists()) throw new Error("introuvable");
+      const c = cs.data();
+      if (c.uid !== uid || !["affecte", "depart"].includes(c.statut)) throw new Error("non refusable");
+      info = c;
+      tx.update(cR, {
+        statut: "en_attente", uid: deleteField(), nomAmbulancier: deleteField(), etaArrivee: deleteField(),
+        "heures.affecte": deleteField(), "heures.depart": deleteField(),
+        aides: [], aidesUid: [],
+        refusePar: [...(c.refusePar || []), uid],
+        refus: [...(c.refus || []), { uid, nom, motif, heure: Date.now() }]
+      });
+      tx.set(B(uid), { statut: "disponible", courseId: deleteField(), majLe: serverTimestamp() }, { merge: true });
+      (c.aidesUid || []).forEach(a => tx.set(B(a), { statut: "disponible", courseId: deleteField(), aide: deleteField(), majLe: serverTimestamp() }, { merge: true }));
+    });
+    await synchroActe(id);
+    notif(info && info.demandeurUid, "↩️ Brancardage refusé", `${nom || "Le brancardier"} a refusé la course de ${info?.patientNom || "—"}${motif ? " : " + motif : ""}. Elle est remise en attente.`);
+    await dispatcher();
+  }
+
+  /* Renfort : un brancardier disponible rejoint la course d’un collègue */
+  async function aider(id, uid, nom) {
+    const cR = doc(db, "brancardages", id), bR = B(uid);
+    let info = null;
+    try {
+      await runTransaction(db, async tx => {
+        const cs = await tx.get(cR), bs = await tx.get(bR);
+        if (!cs.exists()) throw new Error("deja");
+        const c = cs.data(), b = bs.exists() ? bs.data() : {};
+        if (!["affecte", "depart", "transfert"].includes(c.statut) || c.uid === uid || (c.aidesUid || []).includes(uid)) throw new Error("deja");
+        if ((b.statut && b.statut !== "disponible") || b.courseId) throw new Error("occupe");
+        info = c;
+        tx.update(cR, { aides: [...(c.aides || []), { uid, nom, heure: Date.now() }], aidesUid: [...(c.aidesUid || []), uid] });
+        tx.set(bR, { statut: "disponible", courseId: id, nom, aide: true }, { merge: true });
+      });
+    } catch (e) { return false; }
+    await synchroActe(id);
+    notif(info.uid, "🤝 Renfort", `${nom || "Un collègue"} vous aide sur la course de ${info.patientNom || "—"}.`);
+    return true;
+  }
+
+  async function quitterAide(id, uid) {
+    const cR = doc(db, "brancardages", id);
+    await runTransaction(db, async tx => {
+      const cs = await tx.get(cR);
+      if (cs.exists()) {
+        const c = cs.data();
+        tx.update(cR, { aides: (c.aides || []).map(a => a.uid === uid && !a.fin ? { ...a, fin: Date.now() } : a), aidesUid: (c.aidesUid || []).filter(u => u !== uid) });
+      }
+      tx.set(B(uid), { statut: "disponible", courseId: deleteField(), aide: deleteField(), majLe: serverTimestamp() }, { merge: true });
+    });
+    await synchroActe(id);
+    await dispatcher();
+  }
+
+  return { config, ecouterDispo, creer, avancer, setStatut, annuler, modifier, dispatcher, synchroActe, prendre, refuser, aider, quitterAide };
 }

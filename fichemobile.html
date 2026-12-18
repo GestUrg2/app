@@ -708,6 +708,31 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
 .br-chips{display:flex;flex-wrap:wrap;gap:6px}.br-note{margin:0;padding:10px 12px;border-radius:10px;background:var(--warn-soft);font-size:.9rem}.br-meta{margin:0;font-size:.8rem;color:var(--muted)}
 .br-cta{width:100%;min-height:52px;font-size:1rem}
 .br-hh{margin:18px 0 6px;font-size:.78rem;font-weight:700;color:var(--muted)}.br-hi{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line-soft);font-size:.9rem}
+.br-fl{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;padding-bottom:2px;scrollbar-width:none}.br-fl::-webkit-scrollbar{display:none}
+.br-f{flex:none;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:700 .84rem var(--font);color:var(--ink)}
+.br-f.on{background:var(--primary);border-color:var(--primary);color:#fff}.br-f i{font-style:normal;margin-left:6px;opacity:.7}
+.br-list{display:grid;gap:10px}
+.br-c{position:relative;padding:12px 14px 12px 19px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow-sm);display:grid;gap:8px;overflow:hidden}
+.br-c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
+.br-c.late{background:var(--late-soft);border-color:#f2b8bb}.br-c.me{border-color:var(--primary);box-shadow:0 0 0 2px rgba(11,111,164,.12)}
+.br-c h3{font-size:1.02rem;margin:0}.br-r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.br-rt{font-size:.82rem;font-weight:700;color:var(--muted)}.br-rt.red{color:var(--late)}.br-rte{font-size:.93rem}
+.br-who{font-size:.85rem;color:var(--muted)}.br-who b{color:var(--ink)}.br-who.red{color:var(--late)}
+.br-act{display:flex;gap:8px}
+.br-b{flex:1;min-height:46px;border-radius:12px;font:700 .92rem var(--font);border:1px solid var(--primary);background:var(--primary);color:#fff}
+.br-b.alt{background:#fff;color:var(--primary)}.br-b.dng{background:#fff;color:var(--late);border-color:#e6aeb1}.br-b:disabled{opacity:.45}
+.br-empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;font-size:.92rem}
+.br-hint{margin:0 0 10px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.br-tm{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.br-dot{width:12px;height:12px;border-radius:50%;background:var(--c)}.br-tm b{display:block;font-size:.95rem}.br-tm small{color:var(--muted);font-size:.8rem}
+.br-sheet{position:fixed;inset:0;z-index:4500;display:flex;align-items:flex-end}
+.br-sheet-bg{position:absolute;inset:0;background:rgba(17,35,54,.5)}
+.br-sheet-card{position:relative;width:100%;max-height:92vh;overflow-y:auto;padding:20px 18px calc(18px + var(--safe-bottom));background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(17,35,54,.25);display:grid;gap:12px}
+.br-sheet-card h3{font-size:1.15rem}.br-sub{color:var(--muted);font-size:.9rem}
+.br-mo{display:flex;gap:10px;align-items:center;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;font-weight:600;font-size:.95rem}
+.br-mo:has(input:checked){border-color:var(--late);background:var(--late-soft)}.br-mo input{accent-color:var(--late);width:20px;height:20px}
+.br-sheet textarea{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--field);resize:none}
+.br-sheet-act{display:flex;gap:8px}.br-sheet-act .br-b{min-height:50px}.br-b.red{background:var(--late);border-color:var(--late)}
 </style>
 </head>
 <body>
@@ -1109,7 +1134,7 @@ import {
   onMessage
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging.js";
 
-import { creerMoteur, libres as brLibres, POSITIONS as BR_POS, ETAPES as BR_ET, ms as brMs } from "./brancardage.js";
+import { creerMoteur, libres as brLibres, POSITIONS as BR_POS, ETAPES as BR_ET, STATUTS as BR_STAT, MOTIFS_REFUS as BR_MOT, ms as brMs } from "./brancardage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBKp5-7NNy0Gyl0tNbDgD-BxucYdg8ArWo",
@@ -1822,10 +1847,13 @@ document.getElementById("btnAccessDeniedLogout").addEventListener("click", async
    - Mission affectée : patient, position, départ → arrivée, bâtiment, délai, précisions
    - Alerte (vibration + toast) à chaque nouvelle mission ; le moteur est dans brancardage.js
 ========================================================= */
-const BR = { started:false, moteur:null, courses:[], affs:[], stat:{}, vus:new Set(), premier:true, off:[], timer:null };
+const BR = { started:false, moteur:null, courses:[], affs:[], stat:{}, dispo:{ tous:[], libres:[], attente:0, courses:[] }, filtre:"toutes", vus:new Set(), premier:true, off:[], timer:null };
 const brEsc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brHm = t => { const n = brMs(t); return n ? new Date(n).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : ""; };
 const brMa = () => BR.courses.find(c => ["affecte","depart","transfert"].includes(c.statut));
+const brAge = t => { const n = brMs(t); if (!n) return "—"; const m = Math.max(0, Math.round((Date.now() - n) / 6e4)); return m < 1 ? "< 1 min" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2,"0"); };
+const brPill = (t,c) => `<span class="br-pill" style="--c:${c}">${t}</span>`;
+const BR_COL = { en_attente:"#b92a30", affecte:"#0b6fa4", depart:"#c2410c", transfert:"#16784a" };
 
 function initBrancard(){
   if (BR.started) return;
@@ -1841,14 +1869,16 @@ function initBrancard(){
     onSnapshot(query(collection(db,"affectations"), where("uid","==",uid)), s => { BR.affs = s.docs.map(d => d.data()); brRendre(); }, err),
     onSnapshot(doc(db,"brancardiers",uid), s => { BR.stat = s.exists() ? s.data() : {}; brRendre(); }, err)
   ];
-  BR.off.push(BR.moteur.ecouterDispo(() => {}));
+  /* toutes les courses actives + équipe en service : alimente le tableau des courses */
+  BR.off.push(BR.moteur.ecouterDispo(r => { BR.dispo = r; brRendre(); }));
   BR.timer = setInterval(brRendre, 30000);
   brRendre();
 }
 
 function stopBrancard(){
   BR.off.forEach(f => f()); clearInterval(BR.timer);
-  Object.assign(BR, { started:false, moteur:null, courses:[], affs:[], stat:{}, vus:new Set(), premier:true, off:[], timer:null });
+  brFermerSheet();
+  Object.assign(BR, { started:false, moteur:null, courses:[], affs:[], stat:{}, dispo:{ tous:[], libres:[], attente:0, courses:[] }, filtre:"toutes", vus:new Set(), premier:true, off:[], timer:null });
   const c = document.getElementById("brContent"); if (c) c.innerHTML = "";
 }
 
@@ -1859,44 +1889,134 @@ function brDetecter(){
   if (nouv.length){ try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){} toast("🛏 Nouvelle mission de brancardage"); }
 }
 
-async function brClic(e){
-  const b = e.target.closest("[data-br]"); if (!b || b.disabled) return;
-  const a = b.dataset.br, uid = auth.currentUser.uid, mi = brMa(), nom = state.currentUserInfo?.nom || "";
+/* ---------- Refus d’une course : feuille de saisie du motif ---------- */
+function brFermerSheet(){ document.getElementById("brSheet")?.remove(); }
+function brSheet(c){
+  brFermerSheet();
+  const s = document.createElement("div"); s.id = "brSheet"; s.className = "br-sheet";
+  s.innerHTML = `<div class="br-sheet-bg" data-brs="fermer"></div><div class="br-sheet-card" role="dialog" aria-modal="true">`
+    + `<h3>Refuser cette course ?</h3>`
+    + `<p class="br-sub"><b>${brEsc(c.patientNom || "Patient")}</b> · ${brEsc(c.depart)} → ${brEsc(c.arrivee)}<br>Elle sera remise en attente et proposée à un autre brancardier. Le demandeur sera prévenu.</p>`
+    + Object.entries(BR_MOT).map(([k,v],i) => `<label class="br-mo"><input type="radio" name="brm" value="${k}" ${i === 0 ? "checked" : ""}><span>${brEsc(v)}</span></label>`).join("")
+    + `<textarea id="brMotifTxt" rows="2" placeholder="Précision (facultatif)"></textarea>`
+    + `<div class="br-sheet-act"><button class="br-b alt" data-brs="fermer">Annuler</button><button class="br-b red" data-brs="confirmer" data-id="${c.id}">Confirmer le refus</button></div></div>`;
+  s.addEventListener("click", brClicSheet);
+  document.body.appendChild(s);
+}
+async function brClicSheet(e){
+  const b = e.target.closest("[data-brs]"); if (!b || b.disabled) return;
+  if (b.dataset.brs === "fermer"){ brFermerSheet(); return; }
+  const sh = document.getElementById("brSheet"), k = sh.querySelector('input[name="brm"]:checked')?.value, txt = sh.querySelector("#brMotifTxt").value.trim();
+  const motif = (BR_MOT[k] || "") + (txt ? " — " + txt : "");
   b.disabled = true;
   try{
-    if ((a === "disponible" && mi && mi.statut === "transfert") || a === "termine") await BR.moteur.avancer(mi.id, uid, "termine", mi.arrivee);
+    await BR.moteur.refuser(b.dataset.id, auth.currentUser.uid, state.currentUserInfo?.nom || "", motif);
+    brFermerSheet(); toast("Course refusée : remise en attente");
+  }catch(err){ console.error(err); b.disabled = false; toast("Refus impossible (la course a peut-être changé d’état)","error"); }
+}
+
+async function brClic(e){
+  const b = e.target.closest("[data-br]"); if (!b || b.disabled) return;
+  const a = b.dataset.br, id = b.dataset.id, uid = auth.currentUser.uid, mi = brMa(), nom = state.currentUserInfo?.nom || "";
+  if (a === "filtre"){ BR.filtre = b.dataset.f; brRendre(); return; }
+  if (a === "refuser"){ const c = BR.courses.find(x => x.id === id); if (c) brSheet(c); return; }
+  b.disabled = true;
+  try{
+    if (a === "prendre"){ const ok = await BR.moteur.prendre(id, uid, nom); if (ok) toast("🛏 Course prise en charge"); else toast("Course déjà attribuée, ou vous n’êtes pas disponible","error"); }
+    else if (a === "aider"){ const ok = await BR.moteur.aider(id, uid, nom); if (ok) toast("🤝 Vous aidez votre collègue"); else toast("Impossible d’aider sur cette course","error"); }
+    else if (a === "quitter"){ await BR.moteur.quitterAide(id, uid); toast("Aide terminée"); }
+    else if ((a === "disponible" && mi && mi.statut === "transfert") || a === "termine") await BR.moteur.avancer(mi.id, uid, "termine", mi.arrivee);
     else if (a === "disponible" || a === "indispo") await BR.moteur.setStatut(uid, nom, a);
     else if (mi && (a === "depart" || a === "transfert")) await BR.moteur.avancer(mi.id, uid, a);
   }catch(err){ console.error(err); toast("Action impossible, réessayez","error"); }
   brRendre();
 }
 
+/* Carte d’une course du tableau (celles des autres) */
+function brCarte(c, uid, libre){
+  const att = c.statut === "en_attente", col = BR_COL[c.statut] || "#586a7e";
+  const mins = Math.round((Date.now() - brMs(c.heures?.demande)) / 6e4), tard = att && mins >= 10;
+  const refus = c.refus || [], lr = refus[refus.length - 1], aides = (c.aides || []).filter(x => !x.fin);
+  let h = `<div class="br-c ${tard ? "late" : ""}" style="--c:${col}">`
+    + `<div class="br-r">${brPill(BR_ET[c.statut], col)}<span class="br-rt ${tard ? "red" : ""}">${att ? "Attend depuis " + brAge(c.heures?.demande) : "Demandé à " + brHm(c.heures?.demande)}</span></div>`
+    + `<h3>${brEsc(c.patientNom || "Patient")}</h3>`
+    + `<div class="br-rte"><b>${brEsc(c.depart)}</b> → <b>${brEsc(c.arrivee)}</b></div>`
+    + `<div class="br-chips">${brPill(brEsc(BR_POS[c.position] || "—"),"#6b3fc4")}${c.changeBat ? brPill("Changement de bâtiment","#c2410c") : ""}</div>`;
+  if (c.commentaire) h += `<p class="br-note">${brEsc(c.commentaire)}</p>`;
+  if (att && lr) h += `<div class="br-who red">↩ Refusée par <b>${brEsc(lr.nom || "—")}</b>${lr.motif ? " · " + brEsc(lr.motif) : ""}${refus.length > 1 ? " (" + refus.length + " refus)" : ""}</div>`;
+  if (!att) h += `<div class="br-who">🛏 <b>${brEsc(c.nomAmbulancier || "—")}</b>${aides.length ? " · 🤝 " + aides.map(x => brEsc(x.nom || "—")).join(", ") : ""}${c.etaArrivee && c.statut === "affecte" ? " · arrivée ≈ " + brHm(c.etaArrivee) : ""}</div>`;
+  if (libre) h += `<div class="br-act">` + (att
+    ? `<button class="br-b" data-br="prendre" data-id="${c.id}">Prendre cette course</button>`
+    : `<button class="br-b alt" data-br="aider" data-id="${c.id}">🤝 Aider mon collègue</button>`) + `</div>`;
+  return h + `</div>`;
+}
+
+function brEquipe(uid){
+  const cs = BR.dispo.courses || [], t = [...(BR.dispo.tous || [])].sort((a,b) => (!!b.courseId - !!a.courseId) || String(a.nom).localeCompare(String(b.nom),"fr"));
+  if (!t.length) return `<div class="br-empty">Aucun brancardier affecté en ce moment.</div>`;
+  return `<div class="br-list">` + t.map(x => {
+    const c = x.courseId ? cs.find(k => k.id === x.courseId) : null, aide = c && c.uid !== x.uid;
+    const col = c ? BR_COL[c.statut] : x.statut === "indispo" ? "#8a9bad" : "#16784a";
+    const lbl = c ? (aide ? "Aide · " : "") + BR_ET[c.statut] : (BR_STAT[x.statut] || x.statut);
+    return `<div class="br-tm"><span class="br-dot" style="--c:${col}"></span><div><b>${brEsc(x.nom)}${x.uid === uid ? " (vous)" : ""}</b><small>${brEsc(lbl)}${c ? " · " + brEsc(c.depart) + " → " + brEsc(c.arrivee) : ""}</small></div>`
+      + `<span class="br-t">${!c && x.statut === "disponible" && x.depuis ? "libre " + brAge(x.depuis) : ""}</span></div>`;
+  }).join("") + `</div>`;
+}
+
 function brRendre(){
   const el = document.getElementById("brContent"); if (!el) return;
   const uid = auth.currentUser?.uid, mi = brMa(), cur = mi ? mi.statut : null, st = BR.stat.statut || "disponible";
-  document.querySelectorAll('[id="tabBadgeBr"]').forEach(b => { b.textContent = "!"; b.classList.toggle("hidden", !BR.courses.some(c => c.statut === "affecte")); });
+  const toutes = BR.dispo.courses || [], ai = toutes.find(c => (c.aidesUid || []).includes(uid));
   const enService = brLibres({ affs:BR.affs, statuts:{}, courses:[], users:{} }).tous.some(x => x.uid === uid);
-  const pill = (t,c) => `<span class="br-pill" style="--c:${c}">${t}</span>`;
-  const btn = (k, ok, label) => `<button class="br-st ${(mi ? cur : st) === k ? "on" : ""}" data-br="${k}" ${ok ? "" : "disabled"}>${label}</button>`;
+  const libre = !mi && !ai && st === "disponible" && enService;
+  const dem = c => brMs(c.heures?.demande);
+  const attente = toutes.filter(c => c.statut === "en_attente").sort((a,b) => dem(a) - dem(b));
+  const cours = toutes.filter(c => c.statut !== "en_attente").sort((a,b) => dem(a) - dem(b));
+  const alerte = BR.courses.some(c => c.statut === "affecte");
+  document.querySelectorAll('[id="tabBadgeBr"]').forEach(b => { b.textContent = alerte ? "!" : String(attente.length); b.classList.toggle("hidden", !(alerte || (libre && attente.length))); });
+
+  const btn = (k, ok, label) => `<button class="br-st ${(mi ? cur : ai ? null : st) === k ? "on" : ""}" data-br="${k}" ${ok && !ai ? "" : "disabled"}>${label}</button>`;
   let h = `<div class="card pad br-top"><div class="br-lbl">Mon statut</div><div class="br-seg">`
     + btn("disponible", !mi || cur === "transfert", "Disponible") + btn("depart", !!mi && cur === "affecte", "En départ")
     + btn("transfert", !!mi && cur === "depart", "En transfert") + btn("indispo", !mi, "Indispo") + `</div>`
     + (enService ? "" : `<p class="br-warn">Vous n’êtes pas affecté(e) au brancardage en ce moment : aucune mission ne vous sera attribuée.</p>`) + `</div>`;
+
   if (mi){
     const nxt = { affecte:["depart","Je pars chercher le patient"], depart:["transfert","Patient pris en charge : transfert"], transfert:["termine","Patient arrivé : terminer la mission"] }[mi.statut];
-    h += `<div class="card pad br-ms"><div class="br-row">${pill(BR_ET[mi.statut],"#0b6fa4")}<span class="br-t">${brHm(mi.heures?.affecte)}</span></div>`
+    const aides = (mi.aides || []).filter(x => !x.fin);
+    h += `<div class="card pad br-ms"><div class="br-row">${brPill(BR_ET[mi.statut],"#0b6fa4")}<span class="br-t">Ma course · ${brHm(mi.heures?.affecte)}</span></div>`
       + `<h2 class="br-pt">${brEsc(mi.patientNom || "Patient")}</h2>`
       + `<div class="br-trk"><div><small>Départ</small><b>${brEsc(mi.depart)}</b></div><div class="br-ar">→</div><div><small>Arrivée</small><b>${brEsc(mi.arrivee)}</b></div></div>`
-      + `<div class="br-chips">${pill(brEsc(BR_POS[mi.position] || "—"),"#6b3fc4")}${mi.changeBat ? pill("Changement de bâtiment","#c2410c") : ""}${mi.delaiMin ? pill("≈ " + mi.delaiMin + " min","#16784a") : ""}</div>`
+      + `<div class="br-chips">${brPill(brEsc(BR_POS[mi.position] || "—"),"#6b3fc4")}${mi.changeBat ? brPill("Changement de bâtiment","#c2410c") : ""}${mi.delaiMin ? brPill("≈ " + mi.delaiMin + " min","#16784a") : ""}</div>`
       + (mi.commentaire ? `<p class="br-note">${brEsc(mi.commentaire)}</p>` : "")
+      + (aides.length ? `<p class="br-meta">🤝 Renfort : <b>${aides.map(x => brEsc(x.nom || "—")).join(", ")}</b></p>` : "")
       + `<p class="br-meta">Demandé par ${brEsc(mi.demandeurNom || "—")} à ${brHm(mi.heures?.demande)}${mi.etaArrivee ? " · arrivée estimée " + brHm(mi.etaArrivee) : ""}</p>`
-      + (nxt ? `<button class="btn-notif br-cta" data-br="${nxt[0]}">${nxt[1]}</button>` : "") + `</div>`;
-  }else{
-    h += `<div class="sm-big ${st === "indispo" ? "" : "ok"}"><div class="ic">${ICN("bed","i")}</div><h2>${st === "indispo" ? "Vous êtes indisponible" : "Aucune mission en cours"}</h2><p>${st === "indispo" ? "Repassez « Disponible » pour recevoir des missions." : "Vous serez prévenu(e) dès qu’un brancardage vous est attribué."}</p></div>`;
+      + (nxt ? `<button class="btn-notif br-cta" data-br="${nxt[0]}">${nxt[1]}</button>` : "")
+      + (["affecte","depart"].includes(mi.statut) ? `<div class="br-act"><button class="br-b dng" data-br="refuser" data-id="${mi.id}">↩ Refuser / signaler une erreur</button></div>` : "") + `</div>`;
+  }else if (ai){
+    h += `<div class="card pad br-ms"><div class="br-row">${brPill("Vous aidez · " + BR_ET[ai.statut],"#6b3fc4")}<span class="br-t">${brHm(ai.heures?.demande)}</span></div>`
+      + `<h2 class="br-pt">${brEsc(ai.patientNom || "Patient")}</h2>`
+      + `<div class="br-trk"><div><small>Départ</small><b>${brEsc(ai.depart)}</b></div><div class="br-ar">→</div><div><small>Arrivée</small><b>${brEsc(ai.arrivee)}</b></div></div>`
+      + `<p class="br-meta">Brancardier principal : <b>${brEsc(ai.nomAmbulancier || "—")}</b>${ai.commentaire ? " · " + brEsc(ai.commentaire) : ""}</p>`
+      + `<button class="btn-notif br-cta" data-br="quitter" data-id="${ai.id}">Terminer mon aide</button></div>`;
   }
+
+  /* tableau des courses */
+  const autres = c => c.id !== mi?.id && c.id !== ai?.id;
+  const A = attente.filter(autres), C = cours.filter(autres);
+  const liste = BR.filtre === "attente" ? A : BR.filtre === "cours" ? C : [...A, ...C];
+  const fb = (f, lbl, n) => `<button class="br-f ${BR.filtre === f ? "on" : ""}" data-br="filtre" data-f="${f}">${lbl}${n == null ? "" : `<i>${n}</i>`}</button>`;
+  h += `<div class="br-fl">${fb("toutes","Toutes",A.length + C.length)}${fb("attente","En attente",A.length)}${fb("cours","En cours",C.length)}${fb("equipe","Équipe",(BR.dispo.tous || []).length)}</div>`;
+  if (BR.filtre === "equipe") h += brEquipe(uid);
+  else{
+    if (!mi && !ai && st === "indispo") h += `<p class="br-hint">Passez « Disponible » pour prendre une course ou aider un collègue.</p>`;
+    h += liste.length ? `<div class="br-list">${liste.map(c => brCarte(c, uid, libre)).join("")}</div>`
+      : `<div class="br-empty">${BR.filtre === "attente" ? "Aucune course en attente." : BR.filtre === "cours" ? "Aucune autre course en cours." : "Aucune course à afficher."}</div>`;
+  }
+
   const auj = new Date().toDateString();
   const fin = BR.courses.filter(c => ["termine","annule"].includes(c.statut) && new Date(brMs(c.heures?.affecte)).toDateString() === auj).slice(0,8);
-  if (fin.length) h += `<div class="br-hh">Aujourd’hui</div>` + fin.map(c => `<div class="br-hi"><span>${brHm(c.heures?.affecte)} · ${brEsc(c.depart)} → ${brEsc(c.arrivee)}</span><small>${BR_ET[c.statut]}</small></div>`).join("");
+  if (fin.length) h += `<div class="br-hh">Mes courses aujourd’hui</div>` + fin.map(c => `<div class="br-hi"><span>${brHm(c.heures?.affecte)} · ${brEsc(c.depart)} → ${brEsc(c.arrivee)}</span><small>${BR_ET[c.statut]}</small></div>`).join("");
   el.innerHTML = h;
 }
 
