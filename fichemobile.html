@@ -2,7 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="GestUrg2" />
+<meta name="format-detection" content="telephone=no" />
 <meta name="theme-color" content="#ffffff" />
 <title>GestUrg2 · Mobile</title>
 <link rel="icon" type="image/jpeg" href="logog2.png">
@@ -734,6 +739,127 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
 .br-sheet textarea{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--field);resize:none}
 .br-sheet-act{display:flex;gap:8px}.br-sheet-act .br-b{min-height:50px}.br-b.red{background:var(--late);border-color:var(--late)}
 </style>
+<style id="app-native">
+/* =====================================================================
+   APP NATIVE — surcouche « vrai app mobile » (shell fixe, barres translucides,
+   cartes sur fond groupé, retours tactiles, feuilles déplaçables)
+   ===================================================================== */
+:root{
+  --bg:#eef2f6; --line:#dbe3ec; --line-soft:#e8eef4;
+  --shadow-sm:0 1px 2px rgba(17,35,54,.05), 0 3px 12px rgba(17,35,54,.05);
+  --ease:cubic-bezier(.2,.9,.25,1);
+}
+html,body{ position:fixed; inset:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none; }
+body{ background:var(--bg); -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+input,textarea,select,.selectable{ -webkit-user-select:text; user-select:text; }
+#appRoot{ height:100%; min-height:0; background:var(--bg); }
+button,.tabbar-btn,.more-grid-btn,.ag-ev,.br-f,.hm-mod,.patient-row,.salle-card{ -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+
+/* barre du haut translucide */
+.topbar{
+  position:relative; z-index:200; padding:calc(8px + var(--safe-top)) 14px 8px;
+  background:rgba(255,255,255,.82); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:.5px solid rgba(17,35,54,.14);
+}
+.topbar-logo{ width:38px; height:38px; border-radius:12px; }
+.topbar-title{ font-size:1.2rem; font-weight:800; letter-spacing:-.02em; }
+.topbar-sub{ text-transform:none; letter-spacing:0; font-weight:500; font-size:.78rem; }
+.icon-btn{ width:40px; height:40px; border-radius:50%; background:rgba(17,35,54,.06); border:0; }
+.pulse-bar{ height:3px; background:transparent; }
+
+/* contenu : zone défilante sur fond groupé */
+main.views{ background:var(--bg); }
+.view{
+  padding:14px 14px calc(92px + var(--safe-bottom));
+  -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  transform:translateX(14px); transition:opacity .22s var(--ease), transform .22s var(--ease);
+}
+.view.active{ transform:none; }
+.card{ border:0; border-radius:18px; box-shadow:var(--shadow-sm); }
+.section-title{ margin:18px 4px 8px; }
+
+/* barre d'onglets */
+.tabbar{
+  padding:6px 6px calc(6px + var(--safe-bottom));
+  background:rgba(255,255,255,.86); -webkit-backdrop-filter:saturate(180%) blur(22px); backdrop-filter:saturate(180%) blur(22px);
+  border-top:.5px solid rgba(17,35,54,.16);
+}
+.tabbar-btn{ gap:2px; padding:6px 2px 4px; border-radius:14px; }
+.tabbar-btn .ic{ width:56px; height:30px; transition:background .2s var(--ease), transform .2s var(--ease); }
+.tabbar-btn .ic .i{ width:23px; height:23px; }
+.tabbar-btn .lb{ font-size:.68rem; }
+.tabbar-btn.active .ic{ transform:scale(1.04); }
+
+/* retours tactiles */
+.btn-primary,.btn-notif,.icon-btn,.br-b,.br-st,.br-f,.tabbar-btn,.more-grid-btn,.ag-ev,.ag-nav,.ag-chip,.profile-link-btn,.hm-mod,.hm-card.tap{
+  transition:transform .12s var(--ease), background .15s, color .15s, border-color .15s;
+}
+.btn-primary:active,.btn-notif:active,.icon-btn:active,.br-b:active,.br-st:active,.br-f:active,.more-grid-btn:active,.ag-ev:active,.profile-link-btn:active,.hm-mod:active,.hm-card.tap:active{ transform:scale(.97); }
+.tabbar-btn:active .ic{ transform:scale(.9); }
+
+/* feuilles : plus arrondies, déplaçables vers le bas */
+.sheet{ border-radius:26px 26px 0 0; max-height:88dvh; transition:transform .34s var(--ease); will-change:transform; }
+.sheet.dragging{ transition:none; }
+.sheet-handle{ width:42px; height:5px; background:#c5d0dc; margin:9px auto 2px; }
+.sheet-head{ touch-action:none; }
+.sheet-backdrop{ background:rgba(10,25,41,.42); }
+
+/* ---------- ACCUEIL ---------- */
+.hm-hello{ padding:4px 4px 12px; }
+.hm-hello h1{ font-size:1.75rem; font-weight:800; letter-spacing:-.03em; line-height:1.1; }
+.hm-hello p{ margin-top:4px; color:var(--muted); font-weight:500; font-size:.95rem; text-transform:capitalize; }
+.hm-clock{ display:flex; align-items:center; gap:16px; padding:16px; background:linear-gradient(150deg,#0b6fa4,#064a70); color:#fff; border-radius:22px; box-shadow:0 10px 26px rgba(8,90,134,.28); }
+.hm-clock canvas{ width:128px; height:128px; flex:none; }
+.hm-time{ min-width:0; }
+.hm-time b{ display:block; font-size:2.7rem; font-weight:800; letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; }
+.hm-time b small{ font-size:1.1rem; font-weight:600; opacity:.7; margin-left:3px; letter-spacing:0; }
+.hm-time span{ display:block; margin-top:8px; font-size:.88rem; opacity:.85; font-weight:500; text-transform:capitalize; }
+.hm-card{ margin-top:12px; padding:14px 16px; background:#fff; border-radius:18px; box-shadow:var(--shadow-sm); }
+.hm-card.tap{ cursor:pointer; }
+.hm-card h2{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.82rem; font-weight:700; color:var(--muted); margin-bottom:8px; }
+.hm-card h2 em{ font-style:normal; color:var(--primary); font-weight:700; }
+.hm-rdv{ display:flex; gap:12px; align-items:center; padding:9px 0; border-top:1px solid var(--line-soft); }
+.hm-rdv:first-of-type{ border-top:0; }
+.hm-rdv time{ flex:none; width:48px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--primary-d); }
+.hm-rdv div{ min-width:0; }
+.hm-rdv b{ display:block; font-size:.96rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hm-rdv small{ display:block; color:var(--muted); font-size:.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hm-none{ color:var(--muted); font-size:.92rem; padding:4px 0; }
+.hm-course b{ display:block; font-size:1.05rem; }
+.hm-course .br-trk{ margin-top:10px; }
+.hm-mods{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:4px; }
+.hm-mod{ position:relative; display:flex; align-items:center; gap:12px; min-height:64px; padding:12px 14px; border:0; border-radius:18px; background:#fff; box-shadow:var(--shadow-sm); font:700 .95rem var(--font); color:var(--ink); text-align:left; }
+.hm-mod .ic{ width:40px; height:40px; border-radius:12px; display:grid; place-items:center; flex:none; background:var(--primary-soft); color:var(--primary); }
+.hm-mod .bd{ position:absolute; top:8px; right:10px; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--late); color:#fff; font-size:.72rem; display:grid; place-items:center; }
+.hm-sec{ margin:20px 4px 8px; font-size:.82rem; font-weight:700; color:var(--muted); }
+.hm-msgs{ margin-top:12px; }
+.hm-msg{ display:none; padding:14px 16px; border-radius:18px; border-left:6px solid var(--st,var(--primary)); background:linear-gradient(90deg,var(--st-soft,var(--primary-soft)),#fff 70%); box-shadow:var(--shadow-sm); }
+.hm-msg.on{ display:block; animation:hmIn .3s var(--ease); }
+@keyframes hmIn{ from{ opacity:0; transform:translateX(12px); } to{ opacity:1; transform:none; } }
+.hm-msg.alerte_moyenne{ --st:#c27a00; --st-soft:var(--warn-soft); } .hm-msg.alerte_grave{ --st:var(--late); --st-soft:var(--late-soft); } .hm-msg.remerciement{ --st:var(--ok); --st-soft:var(--ok-soft); }
+.hm-msg h3{ font-size:1rem; margin-bottom:4px; } .hm-msg p{ font-size:.9rem; color:var(--muted); } .hm-msg p.t1{ color:var(--ink); }
+.hm-dots{ display:flex; justify-content:center; gap:6px; margin-top:8px; }
+.hm-dots i{ width:7px; height:7px; border-radius:50%; background:#c5d0dc; transition:width .2s var(--ease), background .2s; }
+.hm-dots i.on{ width:20px; border-radius:4px; background:var(--primary); }
+
+/* ---------- BRANCARDAGE : position + naissance du patient ---------- */
+.br-pinfo{ display:flex; flex-wrap:wrap; gap:6px; }
+.br-pi{ display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:10px; font-size:.82rem; font-weight:700; background:var(--field); border:1px solid var(--line-soft); color:var(--ink); }
+.br-pi .i{ width:15px; height:15px; color:var(--primary); }
+.br-pi.pos{ background:var(--primary-soft); border-color:#b5d6ea; color:var(--primary-d); }
+
+/* ---------- BRANCARDAGE : proposition de déplacement ---------- */
+.mv-ok{ display:grid; gap:10px; padding:14px; border-radius:16px; background:var(--ok-soft); border:1px solid #b9e2cb; }
+.mv-ok b{ font-size:1.05rem; } .mv-ok small{ display:block; color:var(--muted); }
+.mv-lbl{ font-size:.78rem; font-weight:700; color:var(--muted); margin-top:4px; }
+.mv-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+.mv-room{ min-height:46px; padding:6px 10px; border-radius:12px; border:1px solid var(--line); background:#fff; font:600 .88rem var(--font); color:var(--ink); text-align:left; }
+.mv-room small{ display:block; font-weight:600; color:var(--muted); font-size:.72rem; }
+.mv-room:disabled{ opacity:.45; }
+.mv-room:active{ transform:scale(.97); }
+@media (prefers-reduced-motion:reduce){ .view,.sheet,.hm-msg.on{ transition:none !important; animation:none !important; } }
+
+</style>
 </head>
 <body>
 
@@ -862,7 +988,7 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
     <div class="topbar-id">
       <div class="topbar-logo"><svg class="i" aria-hidden="true"><use href="#i-cross"/></svg></div>
       <div>
-        <div class="topbar-title">GestUrg2</div>
+        <div class="topbar-title" id="topbarTitle">Accueil</div>
         <div class="topbar-sub" id="userGreeting">Vue mobile</div>
       </div>
     </div>
@@ -884,7 +1010,18 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
   <main class="views">
 
     <!-- -------- PLAN -------- -->
-    <section class="view active" id="view-plan">
+    <section class="view active" id="view-accueil">
+      <div class="hm-hello"><h1 id="hmHello">Bonjour</h1><p>Voici votre journée sur GestUrg2</p></div>
+      <div class="hm-clock">
+        <canvas id="hmCanvas" width="128" height="128" aria-hidden="true"></canvas>
+        <div class="hm-time"><b id="hmTime">--:--</b><span id="hmDate"></span></div>
+      </div>
+      <div id="hmMsgs" class="hm-msgs"></div>
+      <div id="hmDyn"></div>
+    </section>
+
+    <!-- -------- PLAN -------- -->
+    <section class="view" id="view-plan">
       <div id="planContent"></div>
     </section>
 
@@ -1090,7 +1227,7 @@ details.pd-section[open] > summary{ border-bottom:1px solid var(--line-soft); co
 <script>
 /* Icônes SVG (sprite) — remplace les emojis par des icônes du thème */
 (function(){
-  const MAP={"🏥":"building","🪑":"chair","🛏":"bed","👨‍⚕":"stethoscope","👩‍⚕":"stethoscope","🧑‍⚕":"user-check","🩺":"stethoscope","🧍":"person","🛌":"bed","🚨":"siren","☢":"scan","🧠":"heart-pulse","🔲":"square","⬜":"square","🧷":"shield","🩼":"person","🚪":"log-out","🗺":"map","🔍":"search","📷":"camera","📣":"megaphone","📊":"bar-chart","💬":"message","🧭":"compass","🩹":"syringe","💊":"pill","🎫":"ticket","⏳":"clock","⚠":"warn","ℹ":"info","🗂":"folder","👥":"users","📋":"list","📈":"trend","📅":"calendar","🔗":"link","⬇":"download","📄":"copy","🫆":"id","🔔":"bell","🔕":"bell-off","🔄":"refresh","📡":"wifi-off","🏢":"building","🎓":"grad","🚫":"ban","🧸":"minor","⋯":"more"};
+  const MAP={"🏠":"home","🏥":"building","🪑":"chair","🛏":"bed","👨‍⚕":"stethoscope","👩‍⚕":"stethoscope","🧑‍⚕":"user-check","🩺":"stethoscope","🧍":"person","🛌":"bed","🚨":"siren","☢":"scan","🧠":"heart-pulse","🔲":"square","⬜":"square","🧷":"shield","🩼":"person","🚪":"log-out","🗺":"map","🔍":"search","📷":"camera","📣":"megaphone","📊":"bar-chart","💬":"message","🧭":"compass","🩹":"syringe","💊":"pill","🎫":"ticket","⏳":"clock","⚠":"warn","ℹ":"info","🗂":"folder","👥":"users","📋":"list","📈":"trend","📅":"calendar","🔗":"link","⬇":"download","📄":"copy","🫆":"id","🔔":"bell","🔕":"bell-off","🔄":"refresh","📡":"wifi-off","🏢":"building","🎓":"grad","🚫":"ban","🧸":"minor","⋯":"more"};
   window.ICN=function(n,c){return '<svg class="'+(c||"i sm")+'" aria-hidden="true"><use href="#i-'+n+'"/></svg>';};
   window.EM=function(e,c){
     const k=String(e||"").replace(/\uFE0F/g,"");
@@ -1230,7 +1367,7 @@ const GRAVITE_ORDER = ["Urgences_Vitales","P3","P2","P1","P0","Administratif"];
 ========================================================= */
 let state = {
   patients: [],        // liste enrichie { id, ...patientData, hospi:{...} }
-  currentTab: "plan",
+  currentTab: "accueil",
   searchTerm: "",
   searchGravFilter: null,
   refreshTimer: null,
@@ -1247,14 +1384,15 @@ let state = {
      dès que l'utilisateur a accès à l'application.
 ========================================================= */
 const TABS_CONFIG = [
-  { id:"plan",       icon:"🗺️", label:"Plan" },
-  { id:"recherche",  icon:"🔍", label:"Recherche" },
-  { id:"scan",       icon:"📷", label:"Scan" },
-  { id:"agenda",     icon:"📅", label:"Agenda" },
-  { id:"brancard", icon:"🛏️", label:"Brancardage", pageKey:"brancardage", badgeId:"tabBadgeBr" },
-  { id:"smur",       icon:"🚨", label:"SMUR", pageKey:"declenchementsSAMU", badgeId:"tabBadgeSmur" },
-  { id:"appels",     icon:"📣", label:"Appels", pageKey:"bureau" },
-  { id:"stats",      icon:"📊", label:"Stats" },
+  { id:"accueil",    icon:"🏠", label:"Accueil" },
+  { id:"plan",       icon:"🗺️", label:"Plan",        pageKey:"urgences" },
+  { id:"recherche",  icon:"🔍", label:"Recherche",   pageKey:"fichepatient" },
+  { id:"scan",       icon:"📷", label:"Scan",        pageKey:"fichepatient" },
+  { id:"agenda",     icon:"📅", label:"Agenda",      pageKey:"Calendrier" },
+  { id:"brancard",   icon:"🛏️", label:"Brancardage", pageKey:"brancardage", badgeId:"tabBadgeBr" },
+  { id:"smur",       icon:"🚨", label:"SMUR",        pageKey:"declenchementsSAMU", badgeId:"tabBadgeSmur" },
+  { id:"appels",     icon:"📣", label:"Appels",      pageKey:"bureau" },
+  { id:"stats",      icon:"📊", label:"Stats",       pageKey:"Statistiques" },
   { id:"messagerie", icon:"💬", label:"Messages", badgeId:"tabBadgeMessagerie", overlay:true },
 ];
 const TABBAR_MAX_PRIMARY = 4; // + le bouton "Plus" si des onglets débordent
@@ -1818,7 +1956,7 @@ document.getElementById("btnLogout").addEventListener("click", async () => {
   stopMessagerieBadgeFrame();
   stopAgenda();
   await geoArreter(true);
-  stopSmur(); stopBrancard();
+  stopSmur(); stopBrancard(); hmStop();
   await signOut(auth);
 });
 
@@ -1847,7 +1985,7 @@ document.getElementById("btnAccessDeniedLogout").addEventListener("click", async
    - Mission affectée : patient, position, départ → arrivée, bâtiment, délai, précisions
    - Alerte (vibration + toast) à chaque nouvelle mission ; le moteur est dans brancardage.js
 ========================================================= */
-const BR = { started:false, moteur:null, courses:[], affs:[], stat:{}, dispo:{ tous:[], libres:[], attente:0, courses:[] }, filtre:"toutes", vus:new Set(), premier:true, off:[], timer:null };
+const BR = { started:false, moteur:null, courses:[], affs:[], stat:{}, dispo:{ tous:[], libres:[], attente:0, courses:[] }, filtre:"toutes", vus:new Set(), premier:true, off:[], timer:null, patCache:{}, patEnCours:new Set(), suiviId:null, suiviOff:null };
 const brEsc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brHm = t => { const n = brMs(t); return n ? new Date(n).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : ""; };
 const brMa = () => BR.courses.find(c => ["affecte","depart","transfert"].includes(c.statut));
@@ -1877,9 +2015,121 @@ function initBrancard(){
 
 function stopBrancard(){
   BR.off.forEach(f => f()); clearInterval(BR.timer);
+  if (BR.suiviOff) BR.suiviOff();
+  brFermerMove();
   brFermerSheet();
-  Object.assign(BR, { started:false, moteur:null, courses:[], affs:[], stat:{}, dispo:{ tous:[], libres:[], attente:0, courses:[] }, filtre:"toutes", vus:new Set(), premier:true, off:[], timer:null });
+  Object.assign(BR, { started:false, moteur:null, courses:[], affs:[], stat:{}, dispo:{ tous:[], libres:[], attente:0, courses:[] }, filtre:"toutes", vus:new Set(), premier:true, off:[], timer:null, patCache:{}, patEnCours:new Set(), suiviId:null, suiviOff:null });
   const c = document.getElementById("brContent"); if (c) c.innerHTML = "";
+}
+
+
+/* ---------- Patient d'une course : position actuelle + date de naissance ---------- */
+const BR_FMT_NAISS = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || "")); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(s || ""); };
+const brPatId = c => c.patientId || c.patientUid || c.idPatient || c.patient?.id || c.patient?.uid || null;
+const brNomCle = s => sansAccents(s).replace(/[^a-z ]/g, " ").trim().split(/\s+/).filter(Boolean).sort().join(" ");
+
+function brPatOf(c){
+  if (!c) return null;
+  const id = brPatId(c);
+  if (id){
+    const p = BR.patCache[id] || state.patients.find(x => x.id === id);
+    if (!p) brChargerPat(id);
+    return p || null;
+  }
+  const cle = brNomCle(c.patientNom); if (!cle) return null;
+  const m = state.patients.filter(p => brNomCle(`${p.nom || ""} ${p.prenom || ""}`) === cle);
+  return m.length === 1 ? m[0] : null;     // homonymes : on n'affiche rien plutôt que de se tromper
+}
+async function brChargerPat(id){
+  if (BR.patEnCours.has(id)) return; BR.patEnCours.add(id);
+  try{
+    const s = await getDoc(doc(db, "patients", id));
+    if (s.exists()){ BR.patCache[id] = { id, ...s.data() }; brRendre(); }
+  }catch(e){ console.warn("Brancardage : patient illisible", e); }
+}
+/* suit en direct la position du patient de MA course */
+function brSuivre(c){
+  const id = c ? brPatId(c) : null;
+  if (id === BR.suiviId) return;
+  if (BR.suiviOff){ BR.suiviOff(); BR.suiviOff = null; }
+  BR.suiviId = id;
+  if (!id) return;
+  BR.suiviOff = onSnapshot(doc(db, "patients", id), s => {
+    if (s.exists()){ BR.patCache[id] = { id, ...s.data() }; brRendre(); }
+  }, e => console.warn("Brancardage : suivi patient", e));
+}
+function brPatLigne(c){
+  const p = brPatOf(c); if (!p) return "";
+  const salle = SALLES_INDEX[p.position || "salle-attente"];
+  const age = p.dateNaissance ? calculerAge(p.dateNaissance) : NaN;
+  return `<div class="br-pinfo">`
+    + (salle ? `<span class="br-pi pos">${ICN("pin")} ${escapeHtml(salle.label)}</span>` : "")
+    + (p.dateNaissance ? `<span class="br-pi">${ICN("calendar")} Né(e) le ${escapeHtml(BR_FMT_NAISS(p.dateNaissance))}${!isNaN(age) ? " · " + age + " ans" : ""}</span>` : "")
+    + `</div>`;
+}
+
+/* ---------- Fin de course : proposer de déplacer le patient sur le plan ---------- */
+const BR_DEST = [
+  [/trauma\s*([1-5])/, m => "boxTrauma" + m[1]],
+  [/contention/, "boxContention"],
+  [/\bbox\s*(10|[1-9])\b/, m => "box" + m[1]],
+  [/dechoc|dechoq|sauvetage/, "dechoc"],
+  [/scanner|\bscan\b|\birm\b|radio|imagerie|\becho|doppler|mammo|scintigraph|\btdm\b|panoramique/, "imagerie"],
+  [/\biao\b|accueil infirmier/, "iao"],
+  [/psy/, "psy"],
+  [/non vus?/, "nv-couche"],
+  [/salle d.?attente|^attente$/, "salle-attente"],
+  [/pec\s*couche/, "PEC-couche"],
+  [/pec\s*valide/, "PEC-valide"],
+  [/sortie urgente/, "sortieUrgente"],
+  [/sortie secondaire|domicile|sortie\b/, "sortieSecondaire"],
+  [/hospitalisation|service|reanimation|\brea\b|\busc\b|\busi\b|uhcd|cardio|chirurg|medecine|pneumo|neuro|gastro|ortho|pediatr|maternit|bloc|geriatr|oncolog|nephro|urolog|\borl\b|ophtalm|hdj|soins|unite|etage/, "hospitalisationSortie"],
+];
+function brDestSuggeree(arrivee){
+  const t = sansAccents(arrivee);
+  for (const [re, val] of BR_DEST){
+    const m = re.exec(t);
+    if (m) return typeof val === "function" ? val(m) : val;
+  }
+  return null;
+}
+const brOccupation = id => state.patients.filter(p => (p.position || "salle-attente") === id).length;
+const brPleine = id => { const s = SALLES_INDEX[id]; return !!s && !s.flexible && brOccupation(id) >= s.capacite; };
+
+function brFermerMove(){ document.getElementById("brMoveSheet")?.remove(); }
+function brProposerDeplacement(c){
+  const id = brPatId(c) || brPatOf(c)?.id;
+  if (!id){ console.warn("Brancardage : patient non identifié, déplacement non proposé"); return; }
+  const p = BR.patCache[id] || state.patients.find(x => x.id === id) || { id, position:null };
+  const sug = brDestSuggeree(c.arrivee);
+  if (sug && (p.position || "salle-attente") === sug) return;      // déjà au bon endroit
+  const nom = c.patientNom || `${p.nom || ""} ${p.prenom || ""}`.trim() || "Patient";
+  const cur = SALLES_INDEX[p.position || "salle-attente"];
+  brFermerMove();
+  const s = document.createElement("div"); s.id = "brMoveSheet"; s.className = "br-sheet";
+  const room = r => `<button class="mv-room" type="button" data-mv="${r.id}" ${brPleine(r.id) ? "disabled" : ""}>${EM(r.icon)} ${escapeHtml(r.label)}${brPleine(r.id) ? "<small>Pleine</small>" : ""}</button>`;
+  const autres = CATEGORIES.map(cat => `<div class="mv-lbl">${escapeHtml(cat.label)}</div><div class="mv-grid">${cat.salles.map(room).join("")}</div>`).join("");
+  const ds = sug ? SALLES_INDEX[sug] : null;
+  s.innerHTML = `<div class="br-sheet-bg" data-mv="fermer"></div><div class="br-sheet-card" role="dialog" aria-modal="true">`
+    + `<h3>Course terminée</h3>`
+    + `<p class="br-sub"><b>${escapeHtml(nom)}</b>${cur ? " est actuellement placé(e) en <b>" + escapeHtml(cur.label) + "</b>" : ""}. Mettre à jour sa position sur le plan des urgences ?</p>`
+    + (ds ? `<div class="mv-ok"><div><b>${EM(ds.icon)} ${escapeHtml(ds.label)}</b><small>d'après l'arrivée « ${escapeHtml(c.arrivee)} »${brPleine(sug) ? " · salle pleine" : ""}</small></div>`
+        + `<button class="br-b" type="button" data-mv="${sug}" ${brPleine(sug) ? "disabled" : ""}>Déplacer vers ${escapeHtml(ds.label)}</button></div>` : "")
+    + `<details ${ds ? "" : "open"}><summary class="mv-lbl" style="cursor:pointer">${ds ? "Choisir une autre salle" : "Choisir la salle"}</summary>${autres}</details>`
+    + `<div class="br-sheet-act"><button class="br-b alt" type="button" data-mv="fermer">Ne pas déplacer</button></div></div>`;
+  s.addEventListener("click", async e => {
+    const b = e.target.closest("[data-mv]"); if (!b || b.disabled) return;
+    if (b.dataset.mv === "fermer"){ brFermerMove(); return; }
+    b.disabled = true;
+    try{
+      await updateDoc(doc(db, "patients", id), { position: b.dataset.mv });
+      if (BR.patCache[id]) BR.patCache[id].position = b.dataset.mv;
+      const t = state.patients.find(x => x.id === id); if (t) t.position = b.dataset.mv;
+      brFermerMove(); toast(`Patient déplacé : ${SALLES_INDEX[b.dataset.mv]?.label || b.dataset.mv}`, "success");
+      renderAll(); brRendre();
+    }catch(err){ console.error(err); b.disabled = false; toast("Déplacement impossible (droits ou connexion)", "error"); }
+  });
+  document.body.appendChild(s);
 }
 
 function brDetecter(){
@@ -1925,7 +2175,11 @@ async function brClic(e){
     if (a === "prendre"){ const ok = await BR.moteur.prendre(id, uid, nom); if (ok) toast("🛏 Course prise en charge"); else toast("Course déjà attribuée, ou vous n’êtes pas disponible","error"); }
     else if (a === "aider"){ const ok = await BR.moteur.aider(id, uid, nom); if (ok) toast("🤝 Vous aidez votre collègue"); else toast("Impossible d’aider sur cette course","error"); }
     else if (a === "quitter"){ await BR.moteur.quitterAide(id, uid); toast("Aide terminée"); }
-    else if ((a === "disponible" && mi && mi.statut === "transfert") || a === "termine") await BR.moteur.avancer(mi.id, uid, "termine", mi.arrivee);
+    else if ((a === "disponible" && mi && mi.statut === "transfert") || a === "termine"){
+      const fin = { ...mi };
+      await BR.moteur.avancer(mi.id, uid, "termine", mi.arrivee);
+      setTimeout(() => brProposerDeplacement(fin), 250);
+    }
     else if (a === "disponible" || a === "indispo") await BR.moteur.setStatut(uid, nom, a);
     else if (mi && (a === "depart" || a === "transfert")) await BR.moteur.avancer(mi.id, uid, a);
   }catch(err){ console.error(err); toast("Action impossible, réessayez","error"); }
@@ -1939,7 +2193,7 @@ function brCarte(c, uid, libre){
   const refus = c.refus || [], lr = refus[refus.length - 1], aides = (c.aides || []).filter(x => !x.fin);
   let h = `<div class="br-c ${tard ? "late" : ""}" style="--c:${col}">`
     + `<div class="br-r">${brPill(BR_ET[c.statut], col)}<span class="br-rt ${tard ? "red" : ""}">${att ? "Attend depuis " + brAge(c.heures?.demande) : "Demandé à " + brHm(c.heures?.demande)}</span></div>`
-    + `<h3>${brEsc(c.patientNom || "Patient")}</h3>`
+    + `<h3>${brEsc(c.patientNom || "Patient")}</h3>` + brPatLigne(c)
     + `<div class="br-rte"><b>${brEsc(c.depart)}</b> → <b>${brEsc(c.arrivee)}</b></div>`
     + `<div class="br-chips">${brPill(brEsc(BR_POS[c.position] || "—"),"#6b3fc4")}${c.changeBat ? brPill("Changement de bâtiment","#c2410c") : ""}</div>`;
   if (c.commentaire) h += `<p class="br-note">${brEsc(c.commentaire)}</p>`;
@@ -1985,7 +2239,7 @@ function brRendre(){
     const nxt = { affecte:["depart","Je pars chercher le patient"], depart:["transfert","Patient pris en charge : transfert"], transfert:["termine","Patient arrivé : terminer la mission"] }[mi.statut];
     const aides = (mi.aides || []).filter(x => !x.fin);
     h += `<div class="card pad br-ms"><div class="br-row">${brPill(BR_ET[mi.statut],"#0b6fa4")}<span class="br-t">Ma course · ${brHm(mi.heures?.affecte)}</span></div>`
-      + `<h2 class="br-pt">${brEsc(mi.patientNom || "Patient")}</h2>`
+      + `<h2 class="br-pt">${brEsc(mi.patientNom || "Patient")}</h2>` + brPatLigne(mi)
       + `<div class="br-trk"><div><small>Départ</small><b>${brEsc(mi.depart)}</b></div><div class="br-ar">→</div><div><small>Arrivée</small><b>${brEsc(mi.arrivee)}</b></div></div>`
       + `<div class="br-chips">${brPill(brEsc(BR_POS[mi.position] || "—"),"#6b3fc4")}${mi.changeBat ? brPill("Changement de bâtiment","#c2410c") : ""}${mi.delaiMin ? brPill("≈ " + mi.delaiMin + " min","#16784a") : ""}</div>`
       + (mi.commentaire ? `<p class="br-note">${brEsc(mi.commentaire)}</p>` : "")
@@ -1995,7 +2249,7 @@ function brRendre(){
       + (["affecte","depart"].includes(mi.statut) ? `<div class="br-act"><button class="br-b dng" data-br="refuser" data-id="${mi.id}">↩ Refuser / signaler une erreur</button></div>` : "") + `</div>`;
   }else if (ai){
     h += `<div class="card pad br-ms"><div class="br-row">${brPill("Vous aidez · " + BR_ET[ai.statut],"#6b3fc4")}<span class="br-t">${brHm(ai.heures?.demande)}</span></div>`
-      + `<h2 class="br-pt">${brEsc(ai.patientNom || "Patient")}</h2>`
+      + `<h2 class="br-pt">${brEsc(ai.patientNom || "Patient")}</h2>` + brPatLigne(ai)
       + `<div class="br-trk"><div><small>Départ</small><b>${brEsc(ai.depart)}</b></div><div class="br-ar">→</div><div><small>Arrivée</small><b>${brEsc(ai.arrivee)}</b></div></div>`
       + `<p class="br-meta">Brancardier principal : <b>${brEsc(ai.nomAmbulancier || "—")}</b>${ai.commentaire ? " · " + brEsc(ai.commentaire) : ""}</p>`
       + `<button class="btn-notif br-cta" data-br="quitter" data-id="${ai.id}">Terminer mon aide</button></div>`;
@@ -2018,6 +2272,8 @@ function brRendre(){
   const fin = BR.courses.filter(c => ["termine","annule"].includes(c.statut) && new Date(brMs(c.heures?.affecte)).toDateString() === auj).slice(0,8);
   if (fin.length) h += `<div class="br-hh">Mes courses aujourd’hui</div>` + fin.map(c => `<div class="br-hi"><span>${brHm(c.heures?.affecte)} · ${brEsc(c.depart)} → ${brEsc(c.arrivee)}</span><small>${BR_ET[c.statut]}</small></div>`).join("");
   el.innerHTML = h;
+  brSuivre(mi);
+  try{ hmRendre(); }catch(e){}
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -2037,7 +2293,7 @@ onAuthStateChanged(auth, async (user) => {
     if (medSnap.exists()){
       const d = medSnap.data();
       document.getElementById("userGreeting").textContent = d.nom ? `Bonjour, ${d.nom}` : "Vue mobile";
-      state.currentUserInfo = { nom: d.nom || "", role: d.role || "" };
+      state.currentUserInfo = { nom: d.nom || "", prenom: d.prenom || "", role: d.role || "" };
       state.pages = d.pages || {};
     }else{
       state.pages = {};
@@ -2079,8 +2335,10 @@ if (
         await synchroniserTokenFCM();
 
     }
-  await initApp();
-  initAgenda();
+  hmInit();
+  switchTab("accueil");
+  if (aAccesPatients()) await initApp();
+  if (state.pages.Calendrier === true) initAgenda();
   if (state.pages.declenchementsSAMU === true){
     initSmur();
   }
@@ -2105,6 +2363,7 @@ async function initApp(){
 document.getElementById("btnRefresh").addEventListener("click", () => chargerDonnees(true));
 
 async function chargerDonnees(manuel=false){
+  if (!aAccesPatients()){ if (manuel) toast("Actualisé", "success"); hmRendre(); return; }
   if (!navigator.onLine){
     updateOfflineUI();
     if (manuel) toast("Hors connexion : actualisation impossible", "error");
@@ -2236,7 +2495,14 @@ function marquerOngletActif(view){
 }
 
 function switchTab(view){
+  const tabCfg = TABS_CONFIG.find(t => t.id === view);
+  if (tabCfg && !tabEstAutorise(tabCfg)){ view = "accueil"; }
   state.currentTab = view;
+  const ttl = document.getElementById("topbarTitle");
+  if (ttl) ttl.textContent = (TABS_CONFIG.find(t => t.id === view) || {}).label || "GestUrg2";
+  try{ navigator.vibrate && navigator.vibrate(6); }catch(e){}
+  const vw = document.getElementById("view-" + view); if (vw) vw.scrollTop = 0;
+  if (view === "accueil"){ try{ hmTick(); hmRendre(); }catch(e){} }
   marquerOngletActif(view);
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
   if (view === "scan"){
@@ -3060,6 +3326,7 @@ let dernierNombreNonLus = 0;
 function updateMessagerieBadges(count){
   const n = Number(count) || 0;
   dernierNombreNonLus = n;
+  try{ hmRendre(); }catch(e){}
   const label = n > 99 ? "99+" : String(n);
   const tabBadge = document.getElementById("tabBadgeMessagerie");
   const profileBadge = document.getElementById("profileBadgeMessagerie");
@@ -4704,6 +4971,171 @@ async function geoBasculer(){
 
 document.getElementById("btnGeo").addEventListener("click", geoBasculer);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) geoSync(); });
+
+
+/* =========================================================
+   DROITS — mêmes clés que le shell (state.pages[...])
+   Un module n'apparaît que si l'utilisateur y a droit ;
+   les données d'un module non autorisé ne sont pas chargées.
+========================================================= */
+function aAccesPatients(){
+  const p = state.pages || {};
+  return p.urgences === true || p.fichepatient === true || p.Statistiques === true || p.brancardage === true || state.brancardier === true;
+}
+
+/* =========================================================
+   ACCUEIL — salutation, horloge, prochains rendez-vous,
+   course en cours, messages d'accueil, accès aux modules
+========================================================= */
+const HM = { rdvs:[], unsub:null, jour:"", msgs:[], idx:0, auto:null, tick:null, started:false };
+const hmJourIso = () => agIso(new Date());
+
+function hmSalut(){
+  const h = new Date().getHours();
+  const prenom = state.currentUserInfo?.prenom || state.currentUserInfo?.nom || "";
+  return (h >= 18 || h < 4 ? "Bonsoir" : "Bonjour") + (prenom ? " " + prenom : "");
+}
+
+function hmDessinerHorloge(now){
+  const cv = document.getElementById("hmCanvas"); if (!cv) return;
+  const d = Math.min(window.devicePixelRatio || 1, 3), S = 128;
+  if (cv.width !== S * d){ cv.width = S * d; cv.height = S * d; }
+  const c = cv.getContext("2d"), r = S / 2;
+  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S, S); c.translate(r, r);
+  c.beginPath(); c.arc(0, 0, r - 3, 0, Math.PI * 2); c.fillStyle = "#fff"; c.fill();
+  for (let i = 0; i < 60; i++){
+    c.save(); c.rotate(i * Math.PI / 30); c.beginPath();
+    c.moveTo(0, -r + 9); c.lineTo(0, i % 5 === 0 ? -r + 19 : -r + 14);
+    c.strokeStyle = i % 5 === 0 ? "#4a5b6e" : "#b4c0cd"; c.lineWidth = i % 5 === 0 ? 2.2 : 1; c.stroke(); c.restore();
+  }
+  const s = now.getSeconds() + now.getMilliseconds() / 1000, m = now.getMinutes() + s / 60, h = (now.getHours() % 12) + m / 60;
+  const aig = (ang, l0, l1, w, col) => { c.save(); c.rotate(ang); c.beginPath(); c.moveTo(0, l0); c.lineTo(0, l1); c.lineWidth = w; c.lineCap = "round"; c.strokeStyle = col; c.stroke(); c.restore(); };
+  aig(h * Math.PI / 6, 6, -30, 4.5, "#112336"); aig(m * Math.PI / 30, 8, -46, 3, "#112336"); aig(s * Math.PI / 30, 12, -52, 1.4, "#e0393e");
+  c.beginPath(); c.arc(0, 0, 3.6, 0, Math.PI * 2); c.fillStyle = "#e0393e"; c.fill();
+}
+
+function hmTick(){
+  const now = new Date();
+  const t = document.getElementById("hmTime"), dt = document.getElementById("hmDate"), g = document.getElementById("hmHello");
+  if (t) t.innerHTML = now.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) + `<small>${String(now.getSeconds()).padStart(2, "0")}</small>`;
+  if (dt) dt.textContent = now.toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+  if (g) g.textContent = hmSalut();
+  hmDessinerHorloge(now);
+  if (HM.jour && HM.jour !== hmJourIso()) hmEcouterRdv();   // passage à minuit
+}
+
+function hmEcouterRdv(){
+  if (HM.unsub){ HM.unsub(); HM.unsub = null; }
+  HM.jour = hmJourIso();
+  const user = auth.currentUser;
+  if (!user || state.pages.Calendrier !== true){ HM.rdvs = []; hmRendre(); return; }
+  HM.unsub = onSnapshot(query(collection(db, "rdv-urgences"), where("date", "==", HM.jour)),
+    snap => {
+      HM.rdvs = snap.docs.map(d => ({ id:d.id, ...d.data() }))
+        .filter(r => !r.medecinId || r.medecinId === user.uid)
+        .sort((a, b) => String(a.heure).localeCompare(String(b.heure)));
+      hmRendre();
+    },
+    e => console.warn("Accueil : rendez-vous indisponibles", e));
+}
+
+function hmRendre(){
+  const root = document.getElementById("hmDyn"); if (!root) return;
+  let h = "";
+
+  /* course de brancardage en cours */
+  const mi = (typeof brMa === "function" && BR.started) ? brMa() : null;
+  if (mi){
+    h += `<div class="hm-card tap hm-course" data-go="brancard"><h2>Ma course en cours <em>${escapeHtml(BR_ET[mi.statut] || "")}</em></h2>
+      <b>${escapeHtml(mi.patientNom || "Patient")}</b>
+      <div class="br-trk"><div><small>Départ</small><b>${escapeHtml(mi.depart)}</b></div><div class="br-ar">→</div><div><small>Arrivée</small><b>${escapeHtml(mi.arrivee)}</b></div></div></div>`;
+  }
+
+  /* prochains rendez-vous (consultation uniquement) */
+  if (state.pages.Calendrier === true){
+    const actifs = HM.rdvs.filter(r => r.statut !== "termine" && r.statut !== "annule");
+    const nm = new Date(), minNow = nm.getHours() * 60 + nm.getMinutes();
+    const aVenir = actifs.filter(r => r.statut === "attente" || r.statut === "encours" || agMin(r.heure) + (r.duree || 15) >= minNow).slice(0, 3);
+    h += `<div class="hm-card tap" data-go="agenda"><h2>Aujourd'hui · ${HM.rdvs.length} rendez-vous <em>Agenda</em></h2>`
+      + (aVenir.length ? aVenir.map(r => {
+          const p = r.patient || {};
+          return `<div class="hm-rdv"><time>${escapeHtml(r.heure)}</time><div><b>${escapeHtml((`${p.prenom || ""} ${p.nom || ""}`).trim() || "Patient")}</b><small>${escapeHtml(AG_STAT[r.statut] || "")}${r.motif ? " · " + escapeHtml(r.motif) : ""}</small></div></div>`;
+        }).join("") : `<div class="hm-none">Aucun rendez-vous à venir aujourd'hui.</div>`) + `</div>`;
+  }
+
+  /* modules autorisés */
+  const mods = TABS_CONFIG.filter(t => t.id !== "accueil" && tabEstAutorise(t));
+  const badge = t => {
+    if (t.id === "messagerie") return dernierNombreNonLus;
+    if (t.id === "brancard"){ const b = document.getElementById("tabBadgeBr"); return b && !b.classList.contains("hidden") ? b.textContent : 0; }
+    if (t.id === "smur") return (typeof smurEnCours !== "undefined" && smurEnCours) ? "!" : 0;
+    return 0;
+  };
+  h += `<div class="hm-sec">Mes modules</div><div class="hm-mods">` + mods.map(t => {
+    const b = badge(t);
+    return `<button class="hm-mod" type="button" data-go="${t.id}"><span class="ic">${EM(t.icon, "i lg")}</span>${escapeHtml(t.label)}${b ? `<span class="bd">${escapeHtml(String(b))}</span>` : ""}</button>`;
+  }).join("") + `</div>`;
+  root.innerHTML = h;
+}
+
+async function hmMessages(){
+  const box = document.getElementById("hmMsgs"); if (!box) return;
+  try{
+    const s = await getDoc(doc(db, "referentiels", "messages_accueil"));
+    const liste = s.exists() ? (s.data().liste || []) : [];
+    HM.msgs = liste; HM.idx = 0;
+    if (!liste.length){ box.innerHTML = ""; return; }
+    box.innerHTML = liste.map((m, i) => `<div class="hm-msg ${escapeHtml(String(m.type || "info").replace(/ /g, "_"))} ${i === 0 ? "on" : ""}"><h3>${escapeHtml(m.titre)}</h3><p class="t1">${escapeHtml(m.texte1)}</p><p>${escapeHtml(m.texte2)}</p></div>`).join("")
+      + (liste.length > 1 ? `<div class="hm-dots">${liste.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>` : "");
+    clearInterval(HM.auto);
+    if (liste.length > 1) HM.auto = setInterval(() => hmMsgAller(HM.idx + 1), 8000);
+  }catch(e){ console.warn("Accueil : messages indisponibles", e); }
+}
+function hmMsgAller(i){
+  const n = HM.msgs.length; if (n < 2) return;
+  HM.idx = (i + n) % n;
+  document.querySelectorAll("#hmMsgs .hm-msg").forEach((el, k) => el.classList.toggle("on", k === HM.idx));
+  document.querySelectorAll("#hmMsgs .hm-dots i").forEach((el, k) => el.classList.toggle("on", k === HM.idx));
+}
+
+function hmInit(){
+  if (HM.started) return;
+  HM.started = true;
+  document.getElementById("view-accueil").addEventListener("click", e => {
+    const go = e.target.closest("[data-go]"); if (go) onTabSelect(go.dataset.go);
+  });
+  let x0 = null;
+  const mb = document.getElementById("hmMsgs");
+  mb.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive:true });
+  mb.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40){ hmMsgAller(HM.idx + (dx < 0 ? 1 : -1)); clearInterval(HM.auto); HM.auto = setInterval(() => hmMsgAller(HM.idx + 1), 8000); }
+  }, { passive:true });
+  hmTick(); hmRendre(); hmMessages(); hmEcouterRdv();
+  HM.tick = setInterval(() => { if (!document.hidden && state.currentTab === "accueil") hmTick(); }, 1000);
+}
+function hmStop(){
+  if (HM.unsub) HM.unsub(); clearInterval(HM.tick); clearInterval(HM.auto);
+  Object.assign(HM, { rdvs:[], unsub:null, jour:"", msgs:[], idx:0, auto:null, tick:null, started:false });
+  const d = document.getElementById("hmDyn"); if (d) d.innerHTML = "";
+}
+
+/* =========================================================
+   FEUILLES : glisser vers le bas pour fermer (toutes les .sheet)
+========================================================= */
+document.querySelectorAll(".sheet").forEach(sh => {
+  const bd = sh.previousElementSibling; let y0 = null, dy = 0;
+  const zone = e => e.target.closest(".sheet-handle, .sheet-head");
+  sh.addEventListener("touchstart", e => { if (zone(e)){ y0 = e.touches[0].clientY; dy = 0; sh.classList.add("dragging"); } }, { passive:true });
+  sh.addEventListener("touchmove", e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, { passive:true });
+  const fin = () => {
+    if (y0 === null) return;
+    sh.classList.remove("dragging"); sh.style.transform = ""; const ferme = dy > 90; y0 = null; dy = 0;
+    if (ferme && bd && bd.classList.contains("sheet-backdrop")) bd.click();
+  };
+  sh.addEventListener("touchend", fin); sh.addEventListener("touchcancel", fin);
+});
 
 </script>
 </body>
