@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fiche IAO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,sans-serif;background:#eef3f6;color:#14283a}
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:4px solid #3f9a4a;padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+h1{font-size:19px;margin:0}#alg{color:#b92a30;font-weight:700}header button{margin-left:auto}header button+button{margin-left:0}
+button{border:1px solid #2c7a37;border-radius:8px;padding:9px 14px;background:#fff;color:#2c7a37;font-weight:600;cursor:pointer}.ok{background:#2c7a37;color:#fff}
+main{display:grid;grid-template-columns:1fr 320px;gap:16px;padding:16px;align-items:start}@media(max-width:850px){main{grid-template-columns:1fr}}
+section,aside{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px}aside{position:sticky;top:76px}
+h2{font-size:15px;margin:0 0 10px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+label{display:block;font-size:12px;color:#4d6275}input,select,textarea{width:100%;padding:8px;border:1px solid #c5d3dd;border-radius:6px;font:inherit;color:#14283a;background:#fff}textarea{min-height:74px;resize:vertical;margin-bottom:8px}
+input[type=checkbox],input[type=radio]{width:auto}.c{display:flex;flex-wrap:wrap;gap:6px}.c label{border:1px solid #c5d3dd;border-radius:20px;padding:5px 10px;font-size:13px;color:inherit}.c label:has(:checked){background:#fdecec;border-color:#b92a30}
+.al{border-color:#b92a30;background:#fdecec}
+#grav label{display:flex;gap:8px;padding:9px;border:2px solid var(--c);border-radius:8px;margin-bottom:6px;font-weight:700;font-size:14px;color:inherit}#grav label:has(:checked){background:var(--c);color:#fff}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px;margin:10px 0}dd{margin:0;font-weight:700;text-align:right}#sug{padding:8px;border-radius:6px;background:#fff4d6}
+</style></head><body>
+<header><div><h1 id="nom">Chargement…</h1><span id="infos"></span> <span id="alg"></span></div><button id="classique">Ouvrir la fiche classique</button><button class="ok" id="save" disabled>Enregistrer le tri</button></header>
+<main><div>
+<section><h2>Accueil</h2><div class="g" id="acc"></div></section>
+<section><h2>Recueil</h2><label for="anamnese">Histoire courte et circonstances</label><textarea id="anamnese"></textarea><label for="atcd">Antécédents utiles</label><textarea id="atcd"></textarea><label for="ttt">Traitements (anticoagulants, etc.)</label><textarea id="ttt"></textarea></section>
+<section><h2>Constantes</h2><div class="g" id="cst"></div></section>
+<section><h2>Signes d’alerte</h2><div class="c" id="red"></div></section>
+<section><h2>Actions à l’accueil</h2><div class="c" id="act"></div><label for="note">Antalgie donnée, surveillance, consignes</label><textarea id="note"></textarea></section>
+</div>
+<aside><h2>Mon évaluation de gravité</h2><div id="grav"></div><label for="just">Justification</label><textarea id="just"></textarea>
+<h2>Scores</h2><dl id="scores"></dl><div id="sug"></div><p id="hist"></p><p id="msg" role="status"></p></aside></main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,getDoc,updateDoc,arrayUnion,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBKp5-7NNy0Gyl0tNbDgD-BxucYdg8ArWo",authDomain:"urgences-a8ed4.firebaseapp.com",projectId:"urgences-a8ed4"}),auth=getAuth(app),db=getFirestore(app);
+const $=i=>document.getElementById(i),pid=new URLSearchParams(location.search).get('id');
+const champ=([id,l,t,o])=>`<div><label for="${id}">${l}</label>${o?`<select id="${id}">${o.split('|').map(x=>`<option>${x}</option>`).join('')}</select>`:`<input id="${id}" type="${t||'text'}" ${t=='number'?'step="any" min="0"':''}>`}</div>`;
+$('acc').innerHTML=[['motif','Motif d’entrée'],['moyen','Moyen d’arrivée'],['debut','Début des symptômes','datetime-local'],['circuit','Circuit','',"|Pédiatrie|Traumatologie|Gynécologie|Psychiatrie|Ophtalmologie"],['orient','Orientation','',"|Salle d’attente|Box|Déchocage|Circuit court|Psy|Imagerie|Médecin généraliste"],['allergies','Allergies'],['vigilances','Vigilances']].map(champ).join('');
+const CST=['fr:FR /min','spo2:SpO₂ %','o2:Oxygène','pas:PA systolique','pad:PA diastolique','fc:FC /min','temp:Température °C','avpu:Conscience','gy:Glasgow Y (1-4)','gv:Glasgow V (1-5)','gm:Glasgow M (1-6)','eva:Douleur /10','gly:Glycémie g/L','poids:Poids kg'];
+$('cst').innerHTML=CST.map(s=>{const[id,l]=s.split(':');return champ([id,l,'number',id=='o2'?'Air ambiant|Sous O₂':id=='avpu'?'Alerte|Confus|Réagit à la voix|Réagit à la douleur|Aucune réponse':''])}).join('');
+const cases=(z,s)=>$(z).innerHTML=s.split('|').map(x=>`<label><input type="checkbox" value="${x}"> ${x}</label>`).join('');
+cases('red','Détresse respiratoire|Douleur thoracique|Déficit neurologique brutal|Hémorragie active|Trauma à haute énergie|Purpura fébrile|Idées suicidaires|Agitation ou violence|Grossesse|Immunodépression|Risque infectieux (isolement)');
+cases('act','ECG|Bandelette urinaire|Glycémie capillaire|Voie veineuse|Antalgique|Immobilisation|Masque ou isolement|Bracelet d’identité');
+const G=[['Urgences_Vitales','Urgence vitale','#b92a30'],['P0','P0','#c2410c'],['P1','P1','#a35a00'],['P2','P2','#0b6fa4'],['P3','P3','#2c7a37'],['Administratif','Administratif','#586a7e']];
+$('grav').innerHTML=G.map(([v,l,c])=>`<label style="--c:${c}"><input type="radio" name="g" value="${v}"> ${l}</label>`).join('');
+const val=i=>$(i).value.trim(),num=i=>val(i)===''?null:+val(i),coches=z=>[...$(z).querySelectorAll(':checked')].map(e=>e.value);
+let age=null,hid,hosp,dirty=false;
+
+function calc(){
+  const fr=num('fr'),s=num('spo2'),p=num('pas'),f=num('fc'),t=num('temp'),av=$('avpu').selectedIndex,o2=$('o2').selectedIndex;
+  const n=[fr==null?null:fr<=8?3:fr<=11?1:fr<=20?0:fr<=24?2:3, s==null?null:s<=91?3:s<=93?2:s<=95?1:0, p==null?null:p<=90?3:p<=100?2:p<=110?1:p<220?0:3,
+    f==null?null:f<=40?3:f<=50?1:f<=90?0:f<=110?1:f<=130?2:3, t==null?null:t<=35?3:t<=36?1:t<=38?0:t<=39?1:2];
+  const manque=n.filter(x=>x==null).length, news=n.reduce((a,b)=>a+(b||0),0)+(o2?2:0)+(av?3:0);
+  const gs=['gy','gv','gm'].map(num),gcs=gs.includes(null)?null:gs[0]+gs[1]+gs[2];
+  const adulte=(age==null||age>=16)&&!coches('red').includes('Grossesse');
+  const sc={'NEWS2':!adulte?'non applicable':manque==5?'—':news+(manque?` (partiel, ${manque} manquant(s))`:''),
+    'Glasgow':gcs??'—','qSOFA':!adulte||fr==null||p==null?'—':(fr>=22)+(p<=100)+(gcs!=null?gcs<15:av>0)+'/3',
+    'Indice de choc':adulte&&f!=null&&p?(f/p).toFixed(2):'—','Douleur':num('eva')==null?'—':num('eva')+'/10'};
+  $('scores').innerHTML=Object.entries(sc).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const vital=(gcs!=null&&gcs<=8)||(s!=null&&s<90&&adulte)||(p!=null&&p<80&&adulte)||(adulte&&news>=7);
+  const eleve=(adulte&&(news>=5||n.includes(3)))||coches('red').some(x=>!['Grossesse','Immunodépression','Risque infectieux (isolement)'].includes(x));
+  const rien=manque==5&&gcs==null&&!coches('red').length;
+  $('sug').textContent=vital?'Repère : urgence vitale à envisager, appeler le médecin.':eleve?'Repère : au moins P1 à envisager.':rien?'Saisissez les constantes.':!adulte?'Enfant ou grossesse : pas de repère automatique.':manque?'Constantes incomplètes : pas de repère.':news||num('eva')>=7?'Repère : P2 à envisager.':'Repère : P3 possible.';
+  return sc;
+}
+document.querySelector('main').addEventListener('input',()=>{dirty=true;calc()});
+onbeforeunload=e=>{if(dirty)e.preventDefault()};
+$('classique').onclick=()=>{const url=`fiche.html?id=${pid}&from=iao`;parent!==window?parent.postMessage({type:'OPEN_TAB',title:'Fiche Urgences '+$('nom').textContent,url},'*'):open(url)};
+
+const CHAMPS=['motif','moyen','debut','circuit','orient','allergies','vigilances','anamnese','atcd','ttt','note','just',...CST.map(s=>s.split(':')[0])];
+onAuthStateChanged(auth,async u=>{if(!u)return $('msg').textContent='Connectez-vous pour accéder à la fiche.';
+ try{
+  const ps=await getDoc(doc(db,'patients',pid));if(!ps.exists())throw Error('patient introuvable');
+  const p=ps.data();hid=p.hospitalisationActiveId;if(!hid)throw Error('aucune hospitalisation active');
+  hosp=(await getDoc(doc(db,'hospitalisations',hid))).data();
+  const i=hosp.iao||{},dm=hosp.dossierMedical||{};
+  if(p.dateNaissance){const d=new Date(p.dateNaissance);if(!isNaN(d))age=Math.floor((Date.now()-d)/31557600000)}
+  $('nom').textContent=`${p.nom||''} ${p.prenom||''}`;$('infos').textContent=[p.sexe,age!=null?age+' ans':''].filter(Boolean).join(', ');
+  const init={...i.champs,motif:hosp.motif,moyen:hosp.moyen,circuit:hosp.circuit,allergies:p.allergies,vigilances:p.vigilances,atcd:i.champs?.atcd??dm.antecedents,ttt:i.champs?.ttt??dm.traitements};
+  CHAMPS.forEach(k=>{if(init[k]!=null&&init[k]!=='')$(k).value=init[k]});
+  for(const z of['red','act'])$(z).querySelectorAll('input').forEach(e=>e.checked=!!i[z]?.includes(e.value));
+  const r=document.querySelector(`[name=g][value="${hosp.gravite}"]`);if(r)r.checked=true;
+  if(p.allergies&&!/^aucune?$/i.test(p.allergies)){$('alg').textContent='Allergie : '+p.allergies;$('allergies').classList.add('al')}
+  $('hist').textContent=i.historique?.length?`${i.historique.length} évaluation(s), dernière à ${i.historique.at(-1).le.toDate().toLocaleString('fr-FR')}`:'';
+  $('save').disabled=false;calc();
+ }catch(e){$('msg').textContent='Chargement impossible : '+e.message}
+});
+
+$('save').onclick=async()=>{
+  const g=document.querySelector('[name=g]:checked')?.value;
+  if(!g)return $('msg').textContent='Choisissez un niveau de gravité avant d’enregistrer.';
+  const champs=Object.fromEntries(CHAMPS.map(k=>[k,val(k)])),sc=calc(),red=coches('red'),act=coches('act');
+  const bloc=['--- Tri IAO '+new Date().toLocaleString('fr-FR')+' ---',champs.anamnese,
+    'Constantes : '+CST.map(s=>{const[k,l]=s.split(':');return champs[k]?l+' '+champs[k]:''}).filter(Boolean).join(', '),
+    'Scores : '+Object.entries(sc).map(([k,v])=>k+' '+v).join(', '),red.length?'Alertes : '+red.join(', '):'',act.length?'Actions : '+act.join(', '):'',champs.note,
+    'Gravité : '+g+(champs.just?' ('+champs.just+')':''),'--- Fin tri IAO ---'].filter(Boolean).join('\n');
+  $('save').disabled=true;
+  try{
+    const ref=doc(db,'hospitalisations',hid),frais=(await getDoc(ref)).data();
+    const autre=(frais.dossierMedical?.questionnaire||'').replace(/--- Tri IAO [\s\S]*?--- Fin tri IAO ---/g,'').trim();
+    const maj={motif:champs.motif,moyen:champs.moyen,circuit:champs.circuit,gravite:g,'dossierMedical.questionnaire':[autre,bloc].filter(Boolean).join('\n\n'),
+      'dossierMedical.antecedents':champs.atcd,'dossierMedical.traitements':champs.ttt,'iao.champs':champs,'iao.red':red,'iao.act':act,
+      'iao.historique':arrayUnion({le:Timestamp.now(),par:auth.currentUser.uid,gravite:g,resume:bloc})};
+    if(!frais.datePremierVuTS)maj.datePremierVuTS=Timestamp.now();
+    await updateDoc(ref,maj);
+    await updateDoc(doc(db,'patients',pid),{allergies:champs.allergies||'aucune',vigilances:champs.vigilances||'aucune'});
+    dirty=false;$('msg').textContent='Tri enregistré à '+new Date().toLocaleTimeString('fr-FR');
+  }catch(e){$('msg').textContent='Enregistrement non terminé : '+e.message}
+  $('save').disabled=false;
+};
+</script></body></html>

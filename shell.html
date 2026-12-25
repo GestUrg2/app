@@ -2177,7 +2177,20 @@ kbd.gs-k{padding:4px 7px;border-radius:7px;border:1px solid var(--line);backgrou
 let tabs = [];
 let activeTab = null;
 
+function enPosteIAO(){
+  const n = new Date(), p = x => String(x).padStart(2, "0");
+  const d = `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`, h = `${p(n.getHours())}:${p(n.getMinutes())}`;
+  return (window.__mesAffs || []).some(a => a.poste === "iao" && a.start <= h && h < a.end &&
+    (a.date ? (a.dateFin ? a.date <= d && d <= a.dateFin : a.date === d)
+      : (a.jours || []).includes(n.getDay()) && (!a.depuis || d >= a.depuis) && (!a.jusqu || d <= a.jusqu)));
+}
+
 function openTab(title, url){
+  // Affectation IAO en cours : urgences et régulation ouvrent la fiche IAO
+  if (/^fiche\.html\?.*from=(urgences|tableau)/.test(url) && enPosteIAO()) {
+    url = url.replace("fiche.html", "iao.html");
+    title = title.replace("Fiche Urgences", "IAO");
+  }
   if (/regulationSAMU\.html(?:[?#]|$)/i.test(url)) {
     const destination = new URL(url, location.href);
     const fenetre = window.open(destination.href, "gesturg2-regulation-samu", "popup=yes,width=1500,height=950");
@@ -3320,7 +3333,7 @@ function ecouterCalendrier() {
     s => { rdvs = s.docs.map(d => ({ id: d.id, ...d.data() })); etat.rdv = "ok"; rendreCalendrier(); rendreRaccourcis(); },
     e => { console.warn("Widget calendrier (rdv) :", e); etat.rdv = "err"; rendreCalendrier(); });
   unsubAff = onSnapshot(query(collection(db, "affectations"), where("uid", "==", uid)),
-    s => { affs = s.docs.map(d => ({ id: d.id, ...d.data() })); etat.aff = "ok"; rendreCalendrier(); rendreRaccourcis(); },
+    s => { affs = s.docs.map(d => ({ id: d.id, ...d.data() })); window.__mesAffs = affs; etat.aff = "ok"; rendreCalendrier(); rendreRaccourcis(); },
     e => { console.warn("Widget calendrier (affectations) :", e); etat.aff = "err"; rendreCalendrier(); });
   unsubEvt = onSnapshot(collection(db, "evenements"),
     s => {
