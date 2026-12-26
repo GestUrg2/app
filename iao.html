@@ -188,7 +188,7 @@ $('cst').innerHTML=CST.map(s=>{const[id,l]=s.split(':');return champ([id,l,'numb
 const cases=(z,s)=>$(z).innerHTML=s.split('|').map(x=>`<label><input type="checkbox" value="${x}"> ${x}</label>`).join('');
 cases('red','Détresse respiratoire|Douleur thoracique|Déficit neurologique brutal|Hémorragie active|Trauma à haute énergie|Purpura fébrile|Idées suicidaires|Agitation ou violence|Grossesse|Immunodépression|Risque infectieux (isolement)');
 cases('act','ECG|Bandelette urinaire|Glycémie capillaire|Voie veineuse|Antalgique|Immobilisation|Masque ou isolement|Bracelet d’identité');
-const G=[['Urgences_Vitales','Urgence vitale','#b92a30'],['P0','P0','#c2410c'],['P1','P1','#a35a00'],['P2','P2','#0b6fa4'],['P3','P3','#2c7a37'],['Administratif','Administratif','#586a7e']];
+const G=[['Urgences_Vitales','Urgence vitale','#000000'],['P3','P3','#d32f2f'],['P2','P2','#b45f00'],['P1','P1','#7a6a00'],['P0','P0','#2e7d32'],['Administratif','Administratif','#586a7e']];
 $('grav').innerHTML=G.map(([v,l,c])=>`<label style="--c:${c}"><input type="radio" name="g" value="${v}"> ${l}</label>`).join('');
 const val=i=>$(i).value.trim(),num=i=>val(i)===''?null:+val(i),coches=z=>[...$(z).querySelectorAll(':checked')].map(e=>e.value);
 let age=null,hid,hosp,dirty=false,moi={},anciens=[],charge={},existait=false;
@@ -220,7 +220,7 @@ function calc(){
   const vital=(gcs!=null&&gcs<=8)||(s!=null&&s<90&&adulte)||(p!=null&&p<80&&adulte)||(adulte&&news>=7);
   const eleve=(adulte&&(news>=5||n.includes(3)))||coches('red').some(x=>!['Grossesse','Immunodépression','Risque infectieux (isolement)'].includes(x));
   const rien=manque==5&&gcs==null&&!coches('red').length;
-  $('sug').textContent=vital?'Repère : urgence vitale à envisager, appeler le médecin.':eleve?'Repère : au moins P1 à envisager.':rien?'Saisissez les constantes.':!adulte?'Enfant ou grossesse : pas de repère automatique.':manque?'Constantes incomplètes : pas de repère.':news||num('eva')>=7?'Repère : P2 à envisager.':'Repère : P3 possible.';
+  $('sug').textContent=vital?'Repère : urgence vitale à envisager, appeler le médecin.':eleve?'Repère : au moins P2 à envisager.':rien?'Saisissez les constantes.':!adulte?'Enfant ou grossesse : pas de repère automatique.':manque?'Constantes incomplètes : pas de repère.':news||num('eva')>=7?'Repère : P1 à envisager.':'Repère : P0 possible.';
   return sc;
 }
 document.querySelector('main').addEventListener('input',()=>{dirty=true;calc()});
