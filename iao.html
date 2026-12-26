@@ -306,8 +306,7 @@ onAuthStateChanged(auth,async user=>{
     const data=s.data();medecin={...data,uid:user.uid};$('#who').textContent=data.nom||"";
     const droitRDV=!!(data.pages&&data.pages.creerRDV===true);$('#bNewEv').hidden=!droitRDV;$('#roEv').hidden=droitRDV;
     const pg=location.pathname.substring(location.pathname.lastIndexOf("/")+1).replace(".html","");
-    if(!(data.pages||{})[pg]){window.masquerLoader();$('#modal-no-access').style.display="flex";return}
-    $('#gate').hidden=true;$('#voletAff').hidden=false;
+    
     await charger();window.masquerLoader();
   }catch(e){window.masquerLoader();$('#modal-error').style.display="flex";console.error(e)}
 });
