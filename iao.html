@@ -1,29 +1,6 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fiche IAO</title>
 <style>
-:root{
-  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --ink:#172D23;
-  --muted:#607568;
-  --line:#D9E7DE;
-  --line-soft:#EAF1EC;
-  --field:#F6FAF7;
-
-  --primary:#16804A;
-  --primary-d:#10633A;
-  --primary-soft:#E5F4EB;
-
-  --ok:#16784A;
-  --ok-soft:#E1F4E9;
-
-  --late:#B92A30;
-  --late-soft:#FDECEC;
-
-  --ev:#6B3FC4;
-  --ev-soft:#ECE5FB;
-
-  --shadow:0 1px 2px rgba(23,45,35,.05),0 8px 24px rgba(23,45,35,.1);
-  --ring:0 0 0 4px rgba(22,128,74,.15)
-}
+:root{--ink:#112336;--muted:#586a7e;--line:#d8e1ea;--field:#f6f9fc;--primary:#0b6fa4;--primary-d:#085a86;--soft:#e3f1f9;--late:#b92a30;--late-soft:#fdecec;--warn:#7a4f00;--warn-soft:#fff5da;--sh:0 1px 2px rgba(17,35,54,.06)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header{position:sticky;top:0;z-index:5;height:64px;background:#fff;border-bottom:1px solid var(--line);padding:8px 20px;display:flex;gap:12px;align-items:center}
@@ -44,7 +21,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;margi
 dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 14px}dt{color:var(--muted)}dd{margin:0;font-weight:700;text-align:right}#sug{padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:14px}#hist,#msg{font-size:14px;color:var(--muted)}
 @media(max-width:900px){nav{display:none}main{margin:0;grid-template-columns:1fr}aside{position:static;max-height:none}header{padding:8px 10px}.kick,#infos{display:none}button{padding:0 10px;font-size:13px}}
 </style></head><body>
-<header><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div><div class="who"><span class="kick">Accueil et orientation</span><span id="infos"></span><span id="alg"></span><h1 id="nom">Chargement…</h1></div><button id="classique">Fiche classique</button><button class="ok" id="save" disabled>Enregistrer le tri</button></header>
+<header><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div><div class="who"><span class="kick">Accueil et orientation</span><span id="infos"></span><span id="alg"></span><h1 id="nom">Chargement…</h1></div><button id="classique">Ouvrir la Fiche Urgences</button><button class="ok" id="save" disabled>Enregistrer le tri</button></header>
 <nav aria-label="Sections de la fiche"><a href="#s-acc" title="Accueil" aria-label="Accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v4H9zM9 6H5v15h14V6h-4"/></svg></a><a href="#s-rec" title="Recueil" aria-label="Recueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg></a><a href="#s-cons" title="Constantes" aria-label="Constantes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></a><a href="#s-ale" title="Signes d’alerte" aria-label="Signes d’alerte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18v.01"/></svg></a><a href="#s-acti" title="Actions à l’accueil" aria-label="Actions à l’accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></a><a href="#s-grv" title="Gravité" aria-label="Gravité"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></a></nav>
 <main><div>
 <section id="s-acc"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v4H9zM9 6H5v15h14V6h-4"/></svg>Accueil</h2><div class="g" id="acc"></div></section>
