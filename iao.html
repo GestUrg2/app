@@ -20,22 +20,25 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;margi
 #grav label{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;margin-bottom:8px}#grav label:has(:checked){border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);color:var(--c)}#grav input{accent-color:var(--c)}
 dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 14px}dt{color:var(--muted)}dd{margin:0;font-weight:700;text-align:right}#sug{padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:14px}#hist,#msg{font-size:14px;color:var(--muted)}
 @media(max-width:900px){nav{display:none}main{margin:0;grid-template-columns:1fr}aside{position:static;max-height:none}header{padding:8px 10px}.kick,#infos{display:none}button{padding:0 10px;font-size:13px}}
+.lb{display:flex;align-items:center;gap:8px}.lb label{flex:1;margin:0}.lb{margin-bottom:6px}.lb button{min-height:34px;padding:0 10px;font-size:13px;color:var(--primary)}
+dialog{border:1px solid var(--line);border-radius:16px;padding:20px;width:min(460px,94vw);color:var(--ink)}dialog::backdrop{background:rgba(17,35,54,.45)}dialog select{margin-bottom:14px}dialog div{display:flex;gap:8px;justify-content:flex-end}
 </style></head><body>
-<header><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div><div class="who"><span class="kick">Accueil et orientation</span><span id="infos"></span><span id="alg"></span><h1 id="nom">Chargement…</h1></div><button id="classique">Ouvrir la Fiche Urgences</button><button class="ok" id="save" disabled>Enregistrer le tri</button></header>
+<header><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div><div class="who"><span class="kick">Accueil et orientation</span><span id="infos"></span><span id="alg"></span><h1 id="nom">Chargement…</h1></div><button id="classique">Fiche Urgences</button><button class="ok" id="save" disabled>Enregistrer le tri</button></header>
 <nav aria-label="Sections de la fiche"><a href="#s-acc" title="Accueil" aria-label="Accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v4H9zM9 6H5v15h14V6h-4"/></svg></a><a href="#s-rec" title="Recueil" aria-label="Recueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg></a><a href="#s-cons" title="Constantes" aria-label="Constantes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></a><a href="#s-ale" title="Signes d’alerte" aria-label="Signes d’alerte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18v.01"/></svg></a><a href="#s-acti" title="Actions à l’accueil" aria-label="Actions à l’accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></a><a href="#s-grv" title="Gravité" aria-label="Gravité"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 5 3 5H5"/></svg></a></nav>
 <main><div>
 <section id="s-acc"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v4H9zM9 6H5v15h14V6h-4"/></svg>Accueil</h2><div class="g" id="acc"></div></section>
-<section id="s-rec"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg>Recueil</h2><label for="anamnese">Histoire courte et circonstances</label><textarea id="anamnese"></textarea><label for="atcd">Antécédents utiles</label><textarea id="atcd"></textarea><label for="ttt">Traitements (anticoagulants, etc.)</label><textarea id="ttt"></textarea></section>
+<section id="s-rec"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg>Recueil</h2><label for="anamnese">Histoire courte et circonstances</label><textarea id="anamnese"></textarea><div class="lb"><label for="atcd">Antécédents</label><button type="button" data-h="atcd" title="Insérer la date et l’heure">Horodater</button><button type="button" data-a="atcd" data-c="antecedents" title="Reprendre depuis une ancienne hospitalisation">Reprendre</button></div><textarea id="atcd"></textarea><div class="lb"><label for="ttt">Traitements en cours (anticoagulants, etc.)</label><button type="button" data-h="ttt" title="Insérer la date et l’heure">Horodater</button><button type="button" data-a="ttt" data-c="traitements" title="Reprendre depuis une ancienne hospitalisation">Reprendre</button></div><textarea id="ttt"></textarea></section>
 <section id="s-cons"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Constantes</h2><div class="g" id="cst"></div></section>
 <section id="s-ale"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18v.01"/></svg>Signes d’alerte</h2><div class="c" id="red"></div></section>
 <section id="s-acti"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Actions à l’accueil</h2><div class="c" id="act"></div><label for="note">Antalgie donnée, surveillance, consignes</label><textarea id="note"></textarea></section>
 </div>
 <aside><h2 id="s-grv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 5 3 5H5"/></svg>Mon évaluation de gravité</h2><div id="grav"></div><label for="just">Justification</label><textarea id="just"></textarea>
 <h2 id="s-sco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10M12 21V3M19 21v-7"/></svg>Scores</h2><dl id="scores"></dl><div id="sug"></div><p id="hist"></p><p id="msg" role="status"></p></aside></main>
+<dialog id="pec"><h2>Tri enregistré : statut PEC</h2><label for="statut">Choisir le nouveau statut</label><select id="statut"></select><div><button type="button" id="plus">Ne pas changer</button><button type="button" class="ok" id="valider">Enregistrer le statut</button></div></dialog>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,updateDoc,arrayUnion,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,updateDoc,runTransaction,arrayUnion,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyBKp5-7NNy0Gyl0tNbDgD-BxucYdg8ArWo",authDomain:"urgences-a8ed4.firebaseapp.com",projectId:"urgences-a8ed4"}),auth=getAuth(app),db=getFirestore(app);
 const $=i=>document.getElementById(i),pid=new URLSearchParams(location.search).get('id');
 const champ=([id,l,t,o])=>`<div><label for="${id}">${l}</label>${o?`<select id="${id}">${o.split('|').map(x=>`<option>${x}</option>`).join('')}</select>`:`<input id="${id}" type="${t||'text'}" ${t=='number'?'step="any" min="0"':''}>`}</div>`;
@@ -48,7 +51,20 @@ cases('act','ECG|Bandelette urinaire|Glycémie capillaire|Voie veineuse|Antalgiq
 const G=[['Urgences_Vitales','Urgence vitale','#b92a30'],['P0','P0','#c2410c'],['P1','P1','#a35a00'],['P2','P2','#0b6fa4'],['P3','P3','#2c7a37'],['Administratif','Administratif','#586a7e']];
 $('grav').innerHTML=G.map(([v,l,c])=>`<label style="--c:${c}"><input type="radio" name="g" value="${v}"> ${l}</label>`).join('');
 const val=i=>$(i).value.trim(),num=i=>val(i)===''?null:+val(i),coches=z=>[...$(z).querySelectorAll(':checked')].map(e=>e.value);
-let age=null,hid,hosp,dirty=false;
+let age=null,hid,hosp,dirty=false,moi={},anciens=[],charge={},existait=false;
+const PDC=["Attente enregistrement","Déchocage","Accès Direct IAO","UV - Accès direct couchés","Attente dossier administratif","IAO - Médecin généraliste","IAO - cricuit court","Attente examen","Attente résultats examen","Attente 1ere consult med","UHCD","Attente 1ere consult int","Attente 1ere consult ext","Attente soins","Attente transfert","Attente consultation externe","Attente décision externe","Circuit long"];
+const tampon=()=>`${new Date().toLocaleString('fr-FR')} - ${moi.nom||''}`;
+const auteurDe=i=>i?.auteurUid||i?.historique?.[0]?.par;
+const autorise=i=>!auteurDe(i)||auteurDe(i)===auth.currentUser.uid||!!moi.pages?.adminmed;
+function inserer(e,t){const a=e.selectionStart;e.setRangeText(t,a,e.selectionEnd,'end');e.dispatchEvent(new Event('input',{bubbles:true}));e.focus()}
+document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>inserer($(b.dataset.h),tampon()+'\n'));
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
+  try{for(const id of [...anciens].reverse()){
+    const v=(await getDoc(doc(db,'hospitalisations',id))).data()?.dossierMedical?.[b.dataset.c];
+    const t=(v&&typeof v==='object'?Object.values(v).join('\n'):String(v||'')).trim();
+    if(t)return inserer($(b.dataset.a),t);
+  }$('msg').textContent='Rien à reprendre dans les anciennes hospitalisations.'}catch(e){$('msg').textContent='Reprise impossible : '+e.message}
+});
 
 function calc(){
   const fr=num('fr'),s=num('spo2'),p=num('pas'),f=num('fc'),t=num('temp'),av=$('avpu').selectedIndex,o2=$('o2').selectedIndex;
@@ -78,15 +94,20 @@ onAuthStateChanged(auth,async u=>{if(!u)return $('msg').textContent='Connectez-v
   const p=ps.data();hid=p.hospitalisationActiveId;if(!hid)throw Error('aucune hospitalisation active');
   hosp=(await getDoc(doc(db,'hospitalisations',hid))).data();
   const i=hosp.iao||{},dm=hosp.dossierMedical||{};
+  moi=(await getDoc(doc(db,'medecins',u.uid))).data()||{};
+  anciens=(p.hospitalisations||[]).filter(x=>x!==hid);existait=!!auteurDe(i);charge={atcd:dm.antecedents||'',ttt:dm.traitements||''};
   if(p.dateNaissance){const d=new Date(p.dateNaissance);if(!isNaN(d))age=Math.floor((Date.now()-d)/31557600000)}
   $('nom').textContent=`${p.nom||''} ${p.prenom||''}`;$('infos').textContent=[p.sexe,age!=null?age+' ans':''].filter(Boolean).join(', ');
-  const init={...i.champs,motif:hosp.motif,moyen:hosp.moyen,circuit:hosp.circuit,allergies:p.allergies,vigilances:p.vigilances,atcd:i.champs?.atcd??dm.antecedents,ttt:i.champs?.ttt??dm.traitements};
+  const init={...i.champs,motif:hosp.motif,moyen:hosp.moyen,circuit:hosp.circuit,allergies:p.allergies,vigilances:p.vigilances,atcd:dm.antecedents||'',ttt:dm.traitements||''};
   CHAMPS.forEach(k=>{if(init[k]!=null&&init[k]!=='')$(k).value=init[k]});
   for(const z of['red','act'])$(z).querySelectorAll('input').forEach(e=>e.checked=!!i[z]?.includes(e.value));
   const r=document.querySelector(`[name=g][value="${hosp.gravite}"]`);if(r)r.checked=true;
   if(p.allergies&&!/^aucune?$/i.test(p.allergies)){$('alg').textContent='Allergie : '+p.allergies;$('allergies').classList.add('al')}
   $('hist').textContent=i.historique?.length?`${i.historique.length} évaluation(s), dernière à ${i.historique.at(-1).le.toDate().toLocaleString('fr-FR')}`:'';
   $('save').disabled=false;calc();
+  if(existait){$('save').textContent='Modifier le tri';
+    if(!autorise(i)){document.querySelectorAll('main input,main select,main textarea,main button').forEach(e=>e.disabled=true);$('save').hidden=true}
+    $('msg').textContent=`Tri déjà enregistré${i.auteurNom?' par '+i.auteurNom:''}${autorise(i)?'.':' : lecture seule.'}`}
  }catch(e){$('msg').textContent='Chargement impossible : '+e.message}
 });
 
@@ -94,22 +115,44 @@ $('save').onclick=async()=>{
   const g=document.querySelector('[name=g]:checked')?.value;
   if(!g)return $('msg').textContent='Choisissez un niveau de gravité avant d’enregistrer.';
   const champs=Object.fromEntries(CHAMPS.map(k=>[k,val(k)])),sc=calc(),red=coches('red'),act=coches('act');
-  const bloc=['--- Tri IAO '+new Date().toLocaleString('fr-FR')+' ---',champs.anamnese,
-    'Constantes : '+CST.map(s=>{const[k,l]=s.split(':');return champs[k]?l+' '+champs[k]:''}).filter(Boolean).join(', '),
+  const corps=[champs.anamnese,
+    'Constantes : '+CST.map(x=>{const[k,l]=x.split(':');return champs[k]?l+' '+champs[k]:''}).filter(Boolean).join(', '),
     'Scores : '+Object.entries(sc).map(([k,v])=>k+' '+v).join(', '),red.length?'Alertes : '+red.join(', '):'',act.length?'Actions : '+act.join(', '):'',champs.note,
-    'Gravité : '+g+(champs.just?' ('+champs.just+')':''),'--- Fin tri IAO ---'].filter(Boolean).join('\n');
+    'Gravité : '+g+(champs.just?' ('+champs.just+')':'')].filter(Boolean).join('\n');
   $('save').disabled=true;
   try{
-    const ref=doc(db,'hospitalisations',hid),frais=(await getDoc(ref)).data();
-    const autre=(frais.dossierMedical?.questionnaire||'').replace(/--- Tri IAO [\s\S]*?--- Fin tri IAO ---/g,'').trim();
-    const maj={motif:champs.motif,moyen:champs.moyen,circuit:champs.circuit,gravite:g,'dossierMedical.questionnaire':[autre,bloc].filter(Boolean).join('\n\n'),
-      'dossierMedical.antecedents':champs.atcd,'dossierMedical.traitements':champs.ttt,'iao.champs':champs,'iao.red':red,'iao.act':act,
-      'iao.historique':arrayUnion({le:Timestamp.now(),par:auth.currentUser.uid,gravite:g,resume:bloc})};
-    if(!frais.datePremierVuTS)maj.datePremierVuTS=Timestamp.now();
-    await updateDoc(ref,maj);
-    await updateDoc(doc(db,'patients',pid),{allergies:champs.allergies||'aucune',vigilances:champs.vigilances||'aucune'});
-    dirty=false;$('msg').textContent='Tri enregistré à '+new Date().toLocaleTimeString('fr-FR');
-  }catch(e){$('msg').textContent='Enregistrement non terminé : '+e.message}
+    const ref=doc(db,'hospitalisations',hid);
+    const statutActuel=await runTransaction(db,async tx=>{
+      const frais=(await tx.get(ref)).data(),f=frais.iao||{};
+      if(auteurDe(f)&&!existait)throw Error('un tri vient d’être enregistré par quelqu’un d’autre, rechargez la page');
+      if(!autorise(f))throw Error('seuls son auteur ou un adminmed peuvent le modifier');
+      const entete=f.entete||tampon();
+      const bloc=[entete,corps,auteurDe(f)?'Modifié le '+tampon():''].filter(Boolean).join('\n');
+      let q=(frais.dossierMedical?.questionnaire||'').replace(/--- Tri IAO [\s\S]*?--- Fin tri IAO ---/g,'').trim();
+      q=f.bloc&&q.includes(f.bloc)?q.replace(f.bloc,()=>bloc):[q,bloc].filter(Boolean).join('\n\n');
+      const maj={motif:champs.motif,moyen:champs.moyen,circuit:champs.circuit,gravite:g,'dossierMedical.questionnaire':q,
+        'iao.champs':champs,'iao.red':red,'iao.act':act,'iao.bloc':bloc,'iao.entete':entete,
+        'iao.auteurUid':auteurDe(f)||auth.currentUser.uid,'iao.auteurNom':auteurDe(f)?f.auteurNom||'':moi.nom||'',
+        'iao.historique':arrayUnion({le:Timestamp.now(),par:auth.currentUser.uid,gravite:g,resume:bloc})};
+      if(champs.atcd!==charge.atcd)maj['dossierMedical.antecedents']=champs.atcd;
+      if(champs.ttt!==charge.ttt)maj['dossierMedical.traitements']=champs.ttt;
+      if(!frais.datePremierVuTS)maj.datePremierVuTS=Timestamp.now();
+      tx.update(ref,maj);
+      tx.update(doc(db,'patients',pid),{allergies:champs.allergies||'aucune',vigilances:champs.vigilances||'aucune'});
+      return frais.pdcStatut||'';
+    });
+    existait=true;charge={atcd:champs.atcd,ttt:champs.ttt};dirty=false;
+    $('save').textContent='Modifier le tri';$('msg').textContent='Tri enregistré à '+new Date().toLocaleTimeString('fr-FR');
+    $('statut').replaceChildren(new Option('— Choisir —',''),...PDC.map(x=>new Option(x,x)));
+    $('statut').value=PDC.includes(statutActuel)?statutActuel:'';$('pec').showModal();
+  }catch(e){$('msg').textContent='Enregistrement refusé : '+e.message}
   $('save').disabled=false;
+};
+$('plus').onclick=()=>$('pec').close();
+$('valider').onclick=async()=>{
+  const v=$('statut').value;if(!v)return;
+  try{await updateDoc(doc(db,'hospitalisations',hid),{pdcStatut:v});$('msg').textContent='Tri et statut PEC enregistrés : '+v}
+  catch(e){$('msg').textContent='Statut PEC non enregistré : '+e.message}
+  $('pec').close();
 };
 </script></body></html>
