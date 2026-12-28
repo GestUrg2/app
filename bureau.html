@@ -634,7 +634,8 @@ function applyParams(){
 }
 window.addEventListener("message", (event) => {
 
-    if (event.origin !== "*") {
+    // Seuls les messages envoyés par le shell (page parente) sont acceptés
+    if (event.source !== window.parent) {
         return;
     }
 

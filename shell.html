@@ -2667,22 +2667,32 @@ window.addEventListener("message", (event) => {
   }
 });
 
-let raccourciAppel = false;
-document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "x") {
+// Raccourcis : ⌃ Control (ou ⌘ Cmd) + Maj + X, puis A (appeler) ou F (fermer / ouvrir le bureau)
+let finSequence = 0;
+function gererRaccourciBureau(e) {
+  if (document.body.classList.contains("locked") || document.body.classList.contains("system-blocked")) return;
+  const touche = (e.key || "").toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && touche === "x") {
     e.preventDefault();
-    raccourciAppel = true;
-    setTimeout(() => { raccourciAppel = false; }, 1000);
+    finSequence = Date.now() + 2000;
     return;
   }
-  if (raccourciAppel && e.key.toLowerCase() === "a") {
-    e.preventDefault();
-    raccourciAppel = false;
-    const bureauIframe = [...document.querySelectorAll("iframe")].find(iframe => iframe.src.includes("bureau.html"));
-    if (bureauIframe) bureauIframe.contentWindow.postMessage({ type: "APPELER_TICKET" }, "*");
-    else afficherBulle("Veuillez ouvrir le gestionnaire des appels", "error");
-  }
-});
+  if (Date.now() > finSequence || (touche !== "a" && touche !== "f")) return;
+  e.preventDefault();
+  finSequence = 0;
+  if (touche === "f") { inverserStatutBureauActuel(); return; }
+  const bureauIframe = getBureauIframe();
+  if (bureauIframe) bureauIframe.contentWindow.postMessage({ type: "APPELER_TICKET" }, "*");
+  else afficherBulle("Veuillez ouvrir le gestionnaire des appels", "error");
+}
+document.addEventListener("keydown", gererRaccourciBureau);
+
+// Les touches tapées dans un module (iframe) ne remontent pas au shell : on écoute aussi chaque iframe.
+document.getElementById("content").addEventListener("load", (e) => {
+  if (e.target.tagName !== "IFRAME") return;
+  try { e.target.contentWindow.addEventListener("keydown", gererRaccourciBureau); }
+  catch (err) { console.warn("Raccourcis indisponibles dans ce module :", err); }
+}, true);
 
 let bureauActuelIframe = null;
 window.addEventListener("message", (event) => {
@@ -2713,21 +2723,6 @@ async function inverserStatutBureauActuel() {
     afficherBulle(`Bureau ${bureauActuelIframe} : ${nouveauStatut === "ferme" ? "fermé 🔴" : "ouvert 🟢"}`, "success");
   } catch (err) { afficherBulle("Erreur lors de la mise à jour du statut du bureau", "error"); }
 }
-
-let raccourciStatut = false;
-document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "x") {
-    e.preventDefault();
-    raccourciStatut = true;
-    setTimeout(() => { raccourciStatut = false; }, 1000);
-    return;
-  }
-  if (raccourciStatut && e.key.toLowerCase() === "f") {
-    e.preventDefault();
-    raccourciStatut = false;
-    inverserStatutBureauActuel();
-  }
-});
 
 let notificationContainer = document.getElementById('notification-container');
 function afficherBulle(msg, type = 'info') {
