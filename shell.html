@@ -2682,7 +2682,7 @@ function gererRaccourciBureau(e) {
   finSequence = 0;
   if (touche === "f") { inverserStatutBureauActuel(); return; }
   const bureauIframe = getBureauIframe();
-  if (!bureauIframe) openTab("Tickets","bureau.html")
+  if (!bureauIframe) openTab("Tickets","bureau.html");
   if (bureauIframe) bureauIframe.contentWindow.postMessage({ type: "APPELER_TICKET" }, "*");
   else afficherBulle("Veuillez ouvrir le gestionnaire des appels", "error");
 }
