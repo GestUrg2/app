@@ -2680,11 +2680,42 @@ function gererRaccourciBureau(e) {
   if (Date.now() > finSequence || (touche !== "a" && touche !== "f")) return;
   e.preventDefault();
   finSequence = 0;
-  if (touche === "f") { inverserStatutBureauActuel(); return; }
-  const bureauIframe = getBureauIframe();
-  if (!bureauIframe) openTab("Tickets","bureau.html");
-  if (bureauIframe) bureauIframe.contentWindow.postMessage({ type: "APPELER_TICKET" }, "*");
-  else afficherBulle("Veuillez ouvrir le gestionnaire des appels", "error");
+  if (touche === "f") {
+  inverserStatutBureauActuel();
+  return;
+}
+
+let bureauIframe = getBureauIframe();
+
+if (!bureauIframe) {
+  openTab("Tickets", "bureau.html");
+
+  // Attendre que l'iframe soit chargée
+  const attendreBureau = setInterval(() => {
+    bureauIframe = getBureauIframe();
+
+    if (bureauIframe && bureauIframe.contentWindow) {
+      clearInterval(attendreBureau);
+
+      bureauIframe.contentWindow.postMessage(
+        { type: "APPELER_TICKET" },
+        "*"
+      );
+    }
+  }, 100);
+
+  // Éviter une attente infinie
+  setTimeout(() => {
+    clearInterval(attendreBureau);
+  }, 5000);
+
+  return;
+}
+
+bureauIframe.contentWindow.postMessage(
+  { type: "APPELER_TICKET" },
+  "*"
+);
 }
 document.addEventListener("keydown", gererRaccourciBureau);
 
