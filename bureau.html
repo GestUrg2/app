@@ -854,8 +854,7 @@ async function appelerTicket(){
 
 
   afficher("Ticket appelé",true);
-  afficherBulle("Ticket appelé avec succès ✅", "success");
-
+afficherBulle("Ticket n°" + data.numero + " appelé", "success");
  } catch (error) {
     console.error("Erreur dans appelerTicket :", error);
     afficher("Erreur lors de l'appel du ticket", false);
