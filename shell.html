@@ -2891,9 +2891,51 @@ window.lockSession = async function() {
     iframe.blur();
   });
 };
+function installerSurveillanceVerrouillage() {
+  function installerDansIframe(iframe) {
+    try {
+      const doc = iframe.contentDocument;
+
+      if (!doc || doc._surveillanceVerrouillage) return;
+
+      doc._surveillanceVerrouillage = true;
+
+      doc.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "v") {
+          e.preventDefault();
+          lockSession();
+        }
+      });
+
+    } catch (error) {
+      console.warn("Impossible de surveiller cette iframe :", error);
+    }
+  }
+
+  // Surveiller les iframes déjà présentes
+  document.querySelectorAll("iframe").forEach(installerDansIframe);
+
+  // Surveiller les nouvelles iframes
+  const observer = new MutationObserver(() => {
+    document.querySelectorAll("iframe").forEach(installerDansIframe);
+  });
+
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+}
+
+// Écouteur de la page principale
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "v") { e.preventDefault(); lockSession(); }
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "v") {
+    e.preventDefault();
+    lockSession();
+  }
 });
+
+// Installer la surveillance
+installerSurveillanceVerrouillage();
 
 window.switchLockTab = function(tab) {
   const isBadge = tab === "badge";
